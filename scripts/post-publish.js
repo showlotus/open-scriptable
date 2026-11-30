@@ -64,16 +64,43 @@ async function waitForVersionAvailable(packageName, version, fileName, maxAttemp
 
 /**
  * 清除指定文件的 jsDelivr 缓存
+ * purge @latest 路径后，jsDelivr 对 latest 的版本解析可能仍指向旧版本，
+ * 因此需要比对 @latest 与具体版本的内容，不一致则等待重试
+ * @param {string} packageName 包名
+ * @param {string} version 版本号
  * @param {string} fileName 文件名
+ * @param {number} maxAttempts 最大重试次数
  */
-async function clearFileCache(fileName) {
+async function clearFileCache(packageName, version, fileName, maxAttempts = 12) {
+  const purge = async () => {
+    const response = await fetch(`https://purge.jsdelivr.net/npm/${packageName}@latest/dist/${fileName}`);
+    if (!response.ok) {
+      throw new Error(`purge 请求失败: ${response.status}`);
+    }
+  };
+
+  const fetchContent = async spec => {
+    const response = await fetch(`https://cdn.jsdelivr.net/npm/${packageName}@${spec}/dist/${fileName}`);
+    return response.ok ? response.text() : null;
+  };
+
   try {
-    const response = await fetch(
-      `https://purge.jsdelivr.net/npm/@showlotus/open-scriptable@latest/dist/${fileName}.js`,
-    );
-    const data = await response.json();
-    console.log(`🧹 清除缓存成功: ${fileName}`);
-    return { name: fileName, success: true };
+    for (let i = 0; i < maxAttempts; i++) {
+      await purge();
+
+      // 比对 @latest 与具体版本内容，确认 latest 解析已翻转
+      const [latest, current] = await Promise.all([fetchContent('latest'), fetchContent(version)]);
+      if (latest !== null && latest === current) {
+        console.log(`🧹 清除缓存成功且 @latest 已指向 ${version}: ${fileName}`);
+        return { name: fileName, success: true };
+      }
+
+      console.log(`⏳ @latest 内容仍是旧版本，等待重试... (${i + 1}/${maxAttempts})`);
+      await new Promise(resolve => setTimeout(resolve, 10000));
+    }
+
+    console.error(`❌ 清除缓存失败 (${fileName}): @latest 在 ${maxAttempts * 10} 秒内未指向 ${version}`);
+    return { name: fileName, success: false, error: '@latest 更新超时' };
   } catch (error) {
     console.error(`❌ 清除缓存失败 (${fileName}):`, error.message);
     return { name: fileName, success: false, error: error.message };
@@ -118,7 +145,7 @@ async function main() {
 
       if (isAvailable) {
         // 文件可用后，清除缓存
-        const result = await clearFileCache(name);
+        const result = await clearFileCache(packageName, packageVersion, `${name}.js`);
         results.push(result);
       } else {
         // 文件不可用，记录失败

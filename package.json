@@ -24,6 +24,7 @@
     "prepare": "husky",
     "lint-staged": "lint-staged",
     "release": "node scripts/release.js",
+    "release:alpha": "node scripts/release-alpha.js",
     "postpublish": "node scripts/post-publish.js"
   },
   "keywords": [

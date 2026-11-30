@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - '*'
+      - 'v*'
 
 jobs:
   release:
@@ -35,14 +35,13 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      - name: Create Release
-        run: npx changelogithub
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
-
       - name: Publish to NPM
-        run: pnpm publish --access public --no-git-checks
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            pnpm publish --access public --no-git-checks --tag alpha
+          else
+            pnpm publish --access public --no-git-checks
+          fi
         env:
           NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
           NPM_CONFIG_PROVENANCE: true

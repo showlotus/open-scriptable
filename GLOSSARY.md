@@ -13,8 +13,15 @@ _Avoid_: 脚本（太泛）、插件
 _Avoid_: main、entry
 
 **Options（组件配置）**：
-调用方传给 render 的参数，决定组件展示的内容与外观。
+调用方传给 render 的参数，决定组件展示的内容与外观。属于脚本级配置，写在加载脚本里，修改会影响所有指向该脚本的小组件。
 _Avoid_: config、params
+
+**widgetParameter（小组件参数）**：
+iOS 小组件配置界面中每个组件实例各自填写的字符串，同一份脚本可驱动多个展示不同的小组件。解析协议：段含 `=` 按 key=value 解析（key 与 Options 字段同名）；命中组件识别表的值免 key；其余段落到组件主参数。
+_Avoid_: 组件参数、widget 入参
+
+**配置优先级**：
+widgetParameter > Options > 内置默认值，按字段逐项覆盖；widgetParameter 未写的字段回落 Options，再回落内置默认值。
 
 **config（Scriptable 运行时）**：
 Scriptable 注入的全局对象，描述当前运行环境（是否在小组件中运行、组件尺寸等）。

@@ -12,15 +12,20 @@ async function render(options: Options) {
     widgetSize = 'small';
   }
 
+  // 小部件参数：name=xxx 指定名称，否则整串作为名称
+  const parameter = args.widgetParameter?.trim();
+  const kvName = parameter?.match(/(?:^|[,，])name=([^,，]+)/i)?.[1]?.trim();
+  const resolvedOptions: Options = { ...options, ...(kvName || parameter ? { name: kvName || parameter } : {}) };
+
   function getConfig<K extends keyof Options>(prop: K, defaultValue: Options[K]) {
-    return options[prop] || defaultValue;
+    return resolvedOptions[prop] || defaultValue;
   }
 
   function createWidget(widgetSize: string) {
     const widget = new ListWidget();
     widget.backgroundColor = Color.dynamic(new Color('#FFFFFF'), new Color('#1c1c1c'));
 
-    const text = widget.addText(`Hello, ${args.widgetParameter || getConfig('name', 'World')}`);
+    const text = widget.addText(`Hello, ${getConfig('name', 'World')}`);
     text.textColor = Color.dynamic(new Color('#000000'), new Color('#FFFFFF'));
     text.font = Font.boldSystemFont(16);
     text.centerAlignText();

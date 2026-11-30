@@ -1,6 +1,6 @@
 {
   "name": "@showlotus/open-scriptable",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "description": "Open-source Scriptable scripts for iOS Widgets",
   "type": "module",
   "packageManager": "pnpm@8.10.0",
@@ -12,9 +12,15 @@
     "dist",
     "*.d.ts"
   ],
+  "exports": {
+    "./scriptable": {
+      "types": "./scriptable.d.ts"
+    }
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check:dts": "node scripts/check-dts-coverage.js",
     "prepare": "husky",
     "lint-staged": "lint-staged",
     "release": "node scripts/release.js",

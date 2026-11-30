@@ -1,16 +1,12 @@
 interface Options {
   /**
-   * 主题
+   * 主题：default 默认，transparent/透明 透明背景
    */
   theme?: string;
   /**
-   * 日期列表
+   * 日历类型：只显示指定类型的日历事件，多个类型用 / 分隔（如 节假日/生日），留空显示全部
    */
-  days?: Record<string, string>;
-  /**
-   * 日历是否启用
-   */
-  calendarEnabled?: boolean;
+  calendarTypes?: string;
   /**
    * 布局模式：single/单列 单列，double/双列 双列（仅中号、大号生效）
    */
@@ -66,24 +62,64 @@ async function render(options: Options = {}) {
     双列: 'double',
   };
 
+  // 主题关键词：中英文统一映射为主题键名
+  const themeKeywords: Record<string, string> = {
+    透明: 'transparent',
+    transparent: 'transparent',
+  };
+
   // 解析布局关键词，未命中返回 undefined
   function parseLayout(value?: string): 'single' | 'double' | undefined {
     const key = value?.trim().toLowerCase();
     return key ? layoutKeywords[key] : undefined;
   }
 
-  // 小部件参数：日历类型,布局（single/double/单列/双列），中英文逗号均可
-  const parameters = args.widgetParameter?.trim();
-  const segments = parameters?.split(/,|，/).map(segment => segment.trim()) || [];
-  const [firstSegment = '', secondSegment = ''] = segments;
+  // 小部件参数解析（中英文逗号分段，顺序无关）：
+  // 1. 含 '=' 的段按 key=value 解析，key 与 Options 字段同名（calendarTypes/theme/layout）
+  // 2. 命中布局/主题关键词（如 双列、透明）的段免 key
+  // 3. 其余段合并为日历类型，多个类型用 / 分隔
+  const segments =
+    args.widgetParameter
+      ?.trim()
+      .split(/,|，/)
+      .map(segment => segment.trim())
+      .filter(Boolean) || [];
+  const kvKeys = ['calendarTypes', 'theme', 'layout'] as const;
+  type KvKey = (typeof kvKeys)[number];
+  const widgetParams: Partial<Record<KvKey, string>> = {};
+  const typeSegments: string[] = [];
 
-  // 只传一段且是布局关键词（中英文）时，视为布局而非日历类型
-  const onlyLayout = !secondSegment && parseLayout(firstSegment) !== undefined;
-  const calendarTypes = onlyLayout ? '' : firstSegment;
-  const layoutParam = onlyLayout ? firstSegment : secondSegment;
+  for (const segment of segments) {
+    const eqIndex = segment.indexOf('=');
+    if (eqIndex > 0) {
+      const rawKey = segment.slice(0, eqIndex).trim().toLowerCase();
+      const key = kvKeys.find(k => k.toLowerCase() === rawKey);
+      const value = segment.slice(eqIndex + 1).trim();
+      if (key) {
+        const normalized = key === 'layout' ? parseLayout(value) : themeKeywords[value.trim().toLowerCase()];
+        widgetParams[key] = normalized || value;
+      }
+    } else if (parseLayout(segment) !== undefined) {
+      widgetParams.layout = parseLayout(segment);
+    } else if (themeKeywords[segment.trim().toLowerCase()]) {
+      widgetParams.theme = themeKeywords[segment.trim().toLowerCase()];
+    } else {
+      typeSegments.push(segment);
+    }
+  }
 
-  // 布局模式：options 优先，其次小部件参数，默认单列
-  const layout: 'single' | 'double' = parseLayout(getConfig('layout', layoutParam)) ?? 'single';
+  // 每个参数按 widgetParameter > Options > 默认值 逐项覆盖
+  const resolvedOptions: Options = { ...options, ...widgetParams };
+
+  function getConfig<K extends keyof Options>(prop: K, defaultValue: Options[K]) {
+    return resolvedOptions[prop] || defaultValue;
+  }
+
+  // 日历类型：显式 kv 优先，其次未识别段落，再回落 Options，默认显示全部
+  const calendarTypes = widgetParams.calendarTypes || typeSegments.join('/') || resolvedOptions.calendarTypes || '';
+
+  // 布局模式：默认单列
+  const layout: 'single' | 'double' = parseLayout(resolvedOptions.layout) ?? 'single';
 
   // 双列布局仅中号、大号生效，小号保持单列
   const isDoubleLayout = layout === 'double' && widgetSize !== 'small';
@@ -95,24 +131,27 @@ async function render(options: Options = {}) {
 
   const displayCount: number = sizeConfig[widgetSize];
 
+  const defaultTheme: Theme = {
+    backgroundColor: Color.dynamic(new Color('#FFFFFF'), new Color('#1c1c1c')),
+    dateTitleTextColor: Color.dynamic(new Color('#000000'), new Color('#FFFFFF')),
+    dateDescriptionTextColor: Color.dynamic(new Color('#979797'), new Color('#8e8e8e')),
+    daysTextColor: Color.dynamic(new Color('#000000'), new Color('#FFFFFF')),
+    daysUnitTextColor: Color.dynamic(new Color('#979797'), new Color('#8e8e8e')),
+    lineColor: new Color('#8C8C8C', 0.2),
+    emptyLineColor: new Color('#ffffff', 0),
+  };
+
   const themes: Record<string, Theme> = {
-    default: {
-      backgroundColor: Color.dynamic(new Color('#FFFFFF'), new Color('#1c1c1c')),
-      dateTitleTextColor: Color.dynamic(new Color('#000000'), new Color('#FFFFFF')),
-      dateDescriptionTextColor: Color.dynamic(new Color('#979797'), new Color('#8e8e8e')),
-      daysTextColor: Color.dynamic(new Color('#000000'), new Color('#FFFFFF')),
-      daysUnitTextColor: Color.dynamic(new Color('#979797'), new Color('#8e8e8e')),
-      lineColor: new Color('#8C8C8C', 0.2),
-      emptyLineColor: new Color('#ffffff', 0),
+    default: defaultTheme,
+    transparent: {
+      ...defaultTheme,
+      // 透明背景，透出桌面壁纸
+      backgroundColor: new Color('#000000', 0),
     },
   };
 
   const themeName = getConfig('theme', 'default')!;
   const currentTheme = themes[themeName] || themes.default;
-
-  function getConfig<K extends keyof Options>(prop: K, defaultValue: Options[K]) {
-    return options[prop] || defaultValue;
-  }
 
   // 格式化日期
   function formatDate(date: Date, format: string): string {
@@ -223,48 +262,14 @@ async function render(options: Options = {}) {
 
   // 创建小组件
   const widget = new ListWidget();
-  // 使用默认内边距
-  // widget.useDefaultPadding();
   // 设置背景颜色
   widget.backgroundColor = currentTheme.backgroundColor;
+  // 透明主题透出桌面壁纸（iOS 27.2+）
+  if (themeName === 'transparent') {
+    widget.backgroundStyle = 'transparent';
+  }
   // 设置间距
   widget.spacing = 8;
-
-  // 示例日期
-  const MOCK_DAYS = {
-    昨天: '2025-11-06',
-    今天: '2025-11-07',
-    元旦: '2026-01-01',
-    春节: '2026-02-17',
-    清明节: '2026-04-04',
-    劳动节: '2026-05-01',
-    端午节: '2026-06-19',
-    国庆节: '2026-10-01',
-    中秋节: '2026-10-06',
-  };
-
-  // 限制显示数量
-  const displayDays: { name: string; date: string; isEmpty: boolean }[] = (
-    Object.entries((__IS_DEV__ ? MOCK_DAYS : getConfig('days', {})) || {}) as [string, string][]
-  )
-    .map(([name, date]) => ({
-      name,
-      date,
-      isEmpty: false,
-    }))
-    .sort((a, b) => (a.date > b.date ? 1 : -1))
-    .filter(v => {
-      // 移除当前日期之前的日期
-      const [year, month, day] = v.date.split('-').map(Number);
-      const today = new Date();
-      if (year > today.getFullYear()) {
-        return true;
-      } else if (year === today.getFullYear()) {
-        return month > today.getMonth() + 1 || (month === today.getMonth() + 1 && day >= today.getDate());
-      }
-      return false;
-    })
-    .slice(0, displayCount);
 
   // 获取指定位置的日期数据，不足时补空
   function getDayItem(index: number) {

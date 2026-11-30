@@ -369,6 +369,20 @@ declare global {
     layoutHorizontally(): void;
     /** 垂直布局 */
     layoutVertically(): void;
+
+    /** 添加进度指示器（iOS 17+） */
+    addProgress(
+      value: number,
+      options?: { style?: 'circular' | 'linear'; progressColor?: Color; trackColor?: Color; thickness?: number },
+    ): WidgetStack;
+    /** 添加运行小组件动作的按钮（iOS 17+） */
+    addButton(title: string, options: { id: string }): void;
+    /** 添加刷新小组件的按钮（iOS 17+） */
+    addRefreshButton(title: string): void;
+    /** 添加运行小组件动作的开关（iOS 17+） */
+    addToggle(title: string, isOn: boolean, options: { id: string }): void;
+    /** 点击堆栈时运行小组件动作（iOS 17+） */
+    setAction(title?: string | null, options?: { id: string }): void;
   }
 
   /**
@@ -454,6 +468,8 @@ declare global {
     backgroundColor: Color;
     /** 背景图像 */
     backgroundImage: Image;
+    /** 背景样式，设为 "transparent" 可在主屏幕透出壁纸（iOS 27.2+） */
+    backgroundStyle: string;
     /** 背景渐变 */
     backgroundGradient: LinearGradient;
     /** 间距 */
@@ -475,6 +491,17 @@ declare global {
     addSpacer(length?: number | null): WidgetSpacer;
     /** 添加堆栈 */
     addStack(): WidgetStack;
+    /** 添加进度指示器（iOS 17+） */
+    addProgress(
+      value: number,
+      options?: { style?: 'circular' | 'linear'; progressColor?: Color; trackColor?: Color; thickness?: number },
+    ): WidgetStack;
+    /** 添加运行小组件动作的按钮（iOS 17+） */
+    addButton(title: string, options: { id: string }): void;
+    /** 添加刷新小组件的按钮（iOS 17+） */
+    addRefreshButton(title: string): void;
+    /** 添加运行小组件动作的开关（iOS 17+） */
+    addToggle(title: string, isOn: boolean, options: { id: string }): void;
     /** 设置内边距 */
     setPadding(top: number, leading: number, bottom: number, trailing: number): void;
     /** 使用默认内边距 */
@@ -487,6 +514,8 @@ declare global {
     presentLarge(): Promise<void>;
     /** 以超大尺寸展示小组件 */
     presentExtraLarge(): Promise<void>;
+    /** 以竖屏超大尺寸展示小组件预览（iOS 27+） */
+    presentExtraLargePortrait(): Promise<void>;
     /** 展示辅助内联小组件 */
     presentAccessoryInline(): Promise<void>;
     /** 展示辅助圆形小组件 */
@@ -615,6 +644,8 @@ declare global {
     height: number;
     /** 背景颜色 */
     backgroundColor: Color;
+    /** 单元格之间的水平间距 */
+    cellSpacing: number;
     /** 点击回调 */
     onSelect: () => void;
 
@@ -636,10 +667,6 @@ declare global {
    * UI 表格单元格类
    */
   class UITableCell {
-    /** 标题文本 */
-    title: string;
-    /** 副标题文本 */
-    subtitle: string;
     /** 标题颜色 */
     titleColor: Color;
     /** 副标题颜色 */
@@ -648,12 +675,28 @@ declare global {
     titleFont: Font;
     /** 副标题字体 */
     subtitleFont: Font;
+    /** 点击按钮时是否关闭表格 */
+    dismissOnTap: boolean;
+    /** 按钮点击回调，在 Siri 中展示时不可点击 */
+    onTap: () => void;
+    /** 单元格相对宽度权重 */
+    widthWeight: number;
+
     /** 左对齐 */
     leftAligned(): void;
     /** 居中对齐 */
     centerAligned(): void;
     /** 右对齐 */
     rightAligned(): void;
+
+    /** 构造按钮单元格 */
+    static button(title: string): UITableCell;
+    /** 构造图像单元格 */
+    static image(image: Image): UITableCell;
+    /** 构造加载指定 URL 图像的单元格 */
+    static imageAtURL(url: string): UITableCell;
+    /** 构造文本单元格 */
+    static text(title?: string, subtitle?: string): UITableCell;
   }
 
   /**
@@ -661,6 +704,9 @@ declare global {
    */
   class WebView {
     constructor();
+
+    /** 请求加载回调，返回 false 可阻止请求以加快加载 */
+    shouldAllowRequest: (request: Request) => boolean;
 
     /** 加载 HTML */
     loadHTML(html: string, baseURL?: string): Promise<void>;
@@ -676,6 +722,9 @@ declare global {
     present(fullscreen?: boolean): Promise<void>;
     /** 等待加载完成 */
     waitForLoad(): Promise<void>;
+
+    /** 加载文件并展示预览 */
+    static loadFile(fileURL: string, preferredSize?: Size, fullscreen?: boolean): Promise<void>;
   }
 
   /**
@@ -783,6 +832,8 @@ declare global {
     bookmarkedPath(name: string): string;
     /** 添加书签 */
     bookmarkPath(path: string, name: string): void;
+    /** 检查指定名称的文件书签是否存在 */
+    bookmarkExists(name: string): boolean;
   }
 
   /**
@@ -819,6 +870,12 @@ declare global {
     static latestScreenshot(): Promise<Image>;
     /** 获取最近的屏幕截图列表 */
     static latestScreenshots(count: number): Promise<Image[]>;
+    /** 移除最近的一张照片，移除前会弹窗确认 */
+    static removeLatestPhoto(): Promise<void>;
+    /** 移除最近的指定数量照片，移除前会弹窗确认 */
+    static removeLatestPhotos(count: number): Promise<void>;
+    /** 移除最近的一张屏幕截图，移除前会弹窗确认 */
+    static removeLatestScreenshot(): Promise<void>;
     /** 保存到相册 */
     static save(image: Image): Promise<void>;
   }
@@ -841,6 +898,8 @@ declare global {
     static exportImage(image: Image, name?: string): Promise<string[]>;
     /** 导出数据 */
     static exportData(data: Data, name?: string): Promise<string[]>;
+    /** 打开文件夹，返回所选文件夹路径 */
+    static openFolder(): Promise<string[]>;
   }
 
   /**
@@ -849,10 +908,14 @@ declare global {
   class Pasteboard {
     /** 复制文本 */
     static copy(text: string): void;
+    /** 复制字符串到剪贴板 */
+    static copyString(string: string): void;
     /** 复制图像 */
     static copyImage(image: Image): void;
     /** 粘贴文本 */
     static paste(): string;
+    /** 粘贴剪贴板中的字符串，无字符串时返回 null */
+    static pasteString(): string | null;
     /** 粘贴图像 */
     static pasteImage(): Image;
   }
@@ -896,6 +959,8 @@ declare global {
     setStrokeColor(color: Color): void;
     /** 设置线宽 */
     setLineWidth(width: number): void;
+    /** 设置绘制文本时的字体大小 */
+    setFontSize(size: number): void;
     /** 填充矩形 */
     fill(rect: Rect): void;
     /** 填充矩形 */
@@ -904,6 +969,8 @@ declare global {
     fillEllipse(rect: Rect): void;
     /** 描边矩形 */
     stroke(rect: Rect): void;
+    /** 沿矩形边框绘制线条 */
+    strokeRect(rect: Rect): void;
     /** 描边椭圆 */
     strokeEllipse(rect: Rect): void;
     /** 添加路径 */
@@ -1016,8 +1083,12 @@ declare global {
     static allParameters(): Record<string, string>;
     /** 获取参数 */
     static parameter(name: string): string;
-    /** 强制完成 */
-    static forceComplete(): void;
+    /** 获取运行当前脚本的 URL */
+    static forRunningScript(): string;
+    /** 获取打开当前脚本的 URL */
+    static forOpeningScript(): string;
+    /** 获取打开当前脚本设置的 URL */
+    static forOpeningScriptSettings(): string;
   }
 
   // ==================== 日历和提醒类 ====================
@@ -1034,18 +1105,16 @@ declare global {
     static forEvents(): Promise<Calendar[]>;
     /** 获取所有提醒日历 */
     static forReminders(): Promise<Calendar[]>;
-    /** 查找或创建日历 */
-    static findOrCreateCalendar(title: string): Calendar;
-    /** 通过标题查找日历 */
-    static findCalendar(title: string): Calendar;
-    /** 创建事件日历 */
-    static createForEvents(title: string): Calendar;
+    /** 通过标题获取事件日历 */
+    static forEventsByTitle(title: string): Promise<Calendar>;
+    /** 通过标题获取提醒日历 */
+    static forRemindersByTitle(title: string): Promise<Calendar>;
+    /** 查找或创建提醒日历，找到多个时返回第一个 */
+    static findOrCreateForReminders(title: string): Promise<Calendar>;
     /** 创建提醒日历 */
     static createForReminders(title: string): Calendar;
-    /** 通过标识符查找日历 */
-    static forEventByIdentifier(identifier: string): Promise<Calendar>;
-    /** 通过标识符查找提醒日历 */
-    static forReminderByIdentifier(identifier: string): Promise<Calendar>;
+    /** 检查日历是否支持指定的可用性（busy/free/tentative/unavailable） */
+    static supportsAvailability(availability: string): boolean;
 
     /** 日历标识符 */
     identifier: string;
@@ -1062,8 +1131,8 @@ declare global {
     save(): void;
     /** 删除日历 */
     remove(): void;
-    /** 获取所有事件 */
-    presentPicker(): Promise<Calendar>;
+    /** 展示日历选择器，allowMultiple 为 true 时返回日历数组 */
+    presentPicker(allowMultiple?: boolean): Promise<Calendar | Calendar[]>;
   }
 
   /**
@@ -1130,37 +1199,63 @@ declare global {
    * 提醒类
    */
   class Reminder {
-    /** 获取所有未完成的提醒 */
+    /** 获取所有提醒 */
     static all(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有已完成的提醒 */
     static allCompleted(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取所有未完成的提醒 */
+    static allIncomplete(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有未完成的提醒（今天到期） */
     static allDueToday(calendars?: Calendar[]): Promise<Reminder[]>;
-    /** 获取所有已完成的提醒（今天完成） */
-    static completedToday(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有未完成的提醒（明天到期） */
     static allDueTomorrow(calendars?: Calendar[]): Promise<Reminder[]>;
-    /** 获取所有已完成的提醒（明天完成） */
-    static completedTomorrow(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有未完成的提醒（昨天到期） */
     static allDueYesterday(calendars?: Calendar[]): Promise<Reminder[]>;
-    /** 获取所有已完成的提醒（昨天完成） */
-    static completedYesterday(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有未完成的提醒（本周到期） */
     static allDueThisWeek(calendars?: Calendar[]): Promise<Reminder[]>;
-    /** 获取所有已完成的提醒（本周完成） */
-    static completedThisWeek(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有未完成的提醒（下周到期） */
     static allDueNextWeek(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有未完成的提醒（上周到期） */
     static allDueLastWeek(calendars?: Calendar[]): Promise<Reminder[]>;
-    /** 获取所有已完成的提醒（上周完成） */
-    static completedLastWeek(calendars?: Calendar[]): Promise<Reminder[]>;
     /** 获取所有未完成的提醒（指定日期范围） */
     static allDueBetween(startDate: Date, endDate: Date, calendars?: Calendar[]): Promise<Reminder[]>;
-    /** 获取所有已完成的提醒（指定日期范围） */
+    /** 获取已完成的提醒（今天完成） */
+    static completedToday(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（本周完成） */
+    static completedThisWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（上周完成） */
+    static completedLastWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（指定完成日期范围） */
     static completedBetween(startDate: Date, endDate: Date, calendars?: Calendar[]): Promise<Reminder[]>;
-    /** 计划提醒 */
+    /** 获取已完成的提醒（今天到期） */
+    static completedDueToday(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（明天到期） */
+    static completedDueTomorrow(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（昨天到期） */
+    static completedDueYesterday(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（本周到期） */
+    static completedDueThisWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（下周到期） */
+    static completedDueNextWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（上周到期） */
+    static completedDueLastWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取已完成的提醒（指定到期日期范围） */
+    static completedDueBetween(startDate: Date, endDate: Date, calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取未完成的提醒（今天到期） */
+    static incompleteDueToday(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取未完成的提醒（明天到期） */
+    static incompleteDueTomorrow(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取未完成的提醒（昨天到期） */
+    static incompleteDueYesterday(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取未完成的提醒（本周到期） */
+    static incompleteDueThisWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取未完成的提醒（下周到期） */
+    static incompleteDueNextWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取未完成的提醒（上周到期） */
+    static incompleteDueLastWeek(calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取未完成的提醒（指定到期日期范围） */
+    static incompleteDueBetween(startDate: Date, endDate: Date, calendars?: Calendar[]): Promise<Reminder[]>;
+    /** 获取所有已计划的提醒 */
     static scheduled(calendars?: Calendar[]): Promise<Reminder[]>;
 
     /** 提醒标识符 */
@@ -1181,6 +1276,8 @@ declare global {
     dueDateIncludesTime: boolean;
     /** 优先级 */
     priority: number;
+    /** 是否已过期 */
+    isOverdue: boolean;
     /** 所属日历 */
     calendar: Calendar;
 
@@ -1200,22 +1297,68 @@ declare global {
   class RecurrenceRule {
     /** 创建每日重复规则 */
     static daily(interval?: number): RecurrenceRule;
+    /** 创建每日重复规则并指定结束日期 */
+    static dailyEndDate(interval: number, endDate: Date): RecurrenceRule;
+    /** 创建每日重复规则并指定重复次数 */
+    static dailyOccurrenceCount(interval: number, occurrenceCount: number): RecurrenceRule;
     /** 创建每周重复规则 */
     static weekly(interval?: number): RecurrenceRule;
+    /** 创建每周重复规则并指定结束日期 */
+    static weeklyEndDate(interval: number, endDate: Date): RecurrenceRule;
+    /** 创建每周重复规则并指定重复次数 */
+    static weeklyOccurrenceCount(interval: number, occurrenceCount: number): RecurrenceRule;
     /** 创建每月重复规则 */
     static monthly(interval?: number): RecurrenceRule;
+    /** 创建每月重复规则并指定结束日期 */
+    static monthlyEndDate(interval: number, endDate: Date): RecurrenceRule;
+    /** 创建每月重复规则并指定重复次数 */
+    static monthlyOccurrenceCount(interval: number, occurrenceCount: number): RecurrenceRule;
     /** 创建每年重复规则 */
     static yearly(interval?: number): RecurrenceRule;
+    /** 创建每年重复规则并指定结束日期 */
+    static yearlyEndDate(interval: number, endDate: Date): RecurrenceRule;
+    /** 创建每年重复规则并指定重复次数 */
+    static yearlyOccurrenceCount(interval: number, occurrenceCount: number): RecurrenceRule;
     /** 创建每周的特定天重复规则 */
     static weeklyOnDays(daysOfTheWeek: number[], interval?: number): RecurrenceRule;
     /** 创建复杂重复规则 */
     static complexWeekly(interval: number, daysOfTheWeek: number[], setPositions: number[]): RecurrenceRule;
+    /** 创建复杂每周重复规则并指定结束日期 */
+    static complexWeeklyEndDate(
+      interval: number,
+      daysOfTheWeek: number[],
+      setPositions: number[],
+      endDate: Date,
+    ): RecurrenceRule;
+    /** 创建复杂每周重复规则并指定重复次数 */
+    static complexWeeklyOccurrenceCount(
+      interval: number,
+      daysOfTheWeek: number[],
+      setPositions: number[],
+      occurrenceCount: number,
+    ): RecurrenceRule;
     /** 创建复杂每月重复规则 */
     static complexMonthly(
       interval: number,
       daysOfTheWeek: number[],
       daysOfTheMonth: number[],
       setPositions: number[],
+    ): RecurrenceRule;
+    /** 创建复杂每月重复规则并指定结束日期 */
+    static complexMonthlyEndDate(
+      interval: number,
+      daysOfTheWeek: number[],
+      daysOfTheMonth: number[],
+      setPositions: number[],
+      endDate: Date,
+    ): RecurrenceRule;
+    /** 创建复杂每月重复规则并指定重复次数 */
+    static complexMonthlyOccurrenceCount(
+      interval: number,
+      daysOfTheWeek: number[],
+      daysOfTheMonth: number[],
+      setPositions: number[],
+      occurrenceCount: number,
     ): RecurrenceRule;
     /** 创建复杂每年重复规则 */
     static complexYearly(
@@ -1226,6 +1369,26 @@ declare global {
       weeksOfTheYear: number[],
       daysOfTheYear: number[],
       setPositions: number[],
+    ): RecurrenceRule;
+    /** 创建复杂每年重复规则并指定结束日期 */
+    static complexYearlyEndDate(
+      interval: number,
+      daysOfTheWeek: number[],
+      monthsOfTheYear: number[],
+      weeksOfTheYear: number[],
+      daysOfTheYear: number[],
+      setPositions: number[],
+      endDate: Date,
+    ): RecurrenceRule;
+    /** 创建复杂每年重复规则并指定重复次数 */
+    static complexYearlyOccurrenceCount(
+      interval: number,
+      daysOfTheWeek: number[],
+      monthsOfTheYear: number[],
+      weeksOfTheYear: number[],
+      daysOfTheYear: number[],
+      setPositions: number[],
+      occurrenceCount: number,
     ): RecurrenceRule;
   }
 
@@ -1309,6 +1472,8 @@ declare global {
     static removeDelivered(identifiers: string[]): Promise<void>;
     /** 重置应用图标角标数字 */
     static resetCurrent(): void;
+    /** 获取脚本正在运行的通知 */
+    static current(): Notification;
 
     /** 通知标识符 */
     identifier: string;
@@ -1322,10 +1487,14 @@ declare global {
     badge: number;
     /** 声音 */
     sound: string;
+    /** 点击通知时打开的 URL */
+    openURL: string;
     /** 启动 URL */
     launchURL: string;
     /** 用户信息 */
     userInfo: Record<string, any>;
+    /** 通知动作列表，通过 addAction 添加 */
+    actions: Array<{ title: string; url: string }>;
     /** 附件 */
     attachments: Array<{ identifier: string; url: string; type: string }>;
     /** 首选内容高度 */
@@ -1367,6 +1536,8 @@ declare global {
     warn(message: any): void;
     /** 输出错误 */
     error(message: any): void;
+    /** 输出错误日志，具有醒目的外观 */
+    logError(message: any): void;
   };
 
   /**
@@ -1392,9 +1563,17 @@ declare global {
    */
   class Contact {
     /** 获取所有联系人 */
-    static all(): Promise<Contact[]>;
+    static all(containers?: ContactsContainer[]): Promise<Contact[]>;
     /** 在所有容器中查找联系人 */
     static inGroups(groups: ContactsGroup[]): Promise<Contact[]>;
+    /** 将联系人加入添加队列 */
+    static add(contact: Contact, containerIdentifier?: string): void;
+    /** 将联系人更新加入队列 */
+    static update(contact: Contact): void;
+    /** 将联系人删除加入队列 */
+    static delete(contact: Contact): void;
+    /** 持久化所有已入队的联系人变更 */
+    static persistChanges(): Promise<void>;
 
     /** 联系人标识符 */
     identifier: string;
@@ -1408,8 +1587,6 @@ declare global {
     familyName: string;
     /** 昵称 */
     nickname: string;
-    /** 姓名后缀 */
-    nameSuffix: string;
     /** 组织名称 */
     organizationName: string;
     /** 部门名称 */
@@ -1418,10 +1595,46 @@ declare global {
     jobTitle: string;
     /** 生日 */
     birthday: Date;
+    /** 重要日期列表，更新时需设置完整数组 */
+    dates: Array<{ label?: string; date?: Date; identifier?: string }>;
     /** 备注 */
     note: string;
     /** 头像 */
     image: Image;
+    /** 生日属性是否可用 */
+    isBirthdayAvailable: boolean;
+    /** 重要日期属性是否可用 */
+    isDatesAvailable: boolean;
+    /** 部门名称属性是否可用 */
+    isDepartmentNameAvailable: boolean;
+    /** 邮箱地址属性是否可用 */
+    isEmailAddressesAvailable: boolean;
+    /** 姓氏属性是否可用 */
+    isFamilyNameAvailable: boolean;
+    /** 名字属性是否可用 */
+    isGiveNameAvailable: boolean;
+    /** 头像属性是否可用 */
+    isImageAvailable: boolean;
+    /** 职位属性是否可用 */
+    isJobTitleAvailable: boolean;
+    /** 中间名属性是否可用 */
+    isMiddleNameAvailable: boolean;
+    /** 姓名前缀属性是否可用 */
+    isNamePrefixAvailable: boolean;
+    /** 昵称属性是否可用 */
+    isNicknameAvailable: boolean;
+    /** 备注属性是否可用 */
+    isNoteAvailable: boolean;
+    /** 组织名称属性是否可用 */
+    isOrganizationNameAvailable: boolean;
+    /** 电话号码属性是否可用 */
+    isPhoneNumbersAvailable: boolean;
+    /** 邮政地址属性是否可用 */
+    isPostalAddressesAvailable: boolean;
+    /** 社交资料属性是否可用 */
+    isSocialProfilesAvailable: boolean;
+    /** URL 地址属性是否可用 */
+    isURLAddressesAvailable: boolean;
     /** 电话号码 */
     phoneNumbers: Array<{ label: string; value: string; identifier: string; localizedLabel: string }>;
     /** 邮箱地址 */
@@ -1447,8 +1660,6 @@ declare global {
     }>;
     /** URL 地址 */
     urlAddresses: Array<{ label: string; value: string; identifier: string }>;
-    /** 是否可用 */
-    isAvailable: boolean;
   }
 
   /**
@@ -1474,11 +1685,22 @@ declare global {
   class ContactsGroup {
     /** 获取所有分组 */
     static all(containers?: ContactsContainer[]): Promise<ContactsGroup[]>;
+    /** 将分组加入添加队列 */
+    static add(group: ContactsGroup, containerIdentifier?: string): void;
+    /** 将分组更新加入队列 */
+    static update(group: ContactsGroup): void;
+    /** 将分组删除加入队列 */
+    static delete(group: ContactsGroup): void;
 
     /** 分组标识符 */
     identifier: string;
     /** 分组名称 */
     name: string;
+
+    /** 添加联系人到分组，需调用 Contact.persistChanges() 持久化 */
+    addMember(contact: Contact): void;
+    /** 从分组移除联系人，需调用 Contact.persistChanges() 持久化 */
+    removeMember(contact: Contact): void;
   }
 
   /**
@@ -1592,6 +1814,27 @@ declare global {
     string(date: Date): string;
     /** 将字符串转换为日期 */
     date(string: string): Date;
+
+    /** 日期使用完整样式，如 "Friday, August 23, 2019 AD" */
+    useFullDateStyle(): void;
+    /** 时间使用完整样式，如 "7:16:42 PM Pacific Standard Time" */
+    useFullTimeStyle(): void;
+    /** 日期使用长样式，如 "August 23, 2019" */
+    useLongDateStyle(): void;
+    /** 时间使用长样式，如 "7:16:42 PM PST" */
+    useLongTimeStyle(): void;
+    /** 日期使用中等样式，如 "Aug 23, 2019" */
+    useMediumDateStyle(): void;
+    /** 时间使用中等样式，如 "7:16:42 PM" */
+    useMediumTimeStyle(): void;
+    /** 日期使用短样式，如 "08/23/19" */
+    useShortDateStyle(): void;
+    /** 时间使用短样式，如 "7:17 PM" */
+    useShortTimeStyle(): void;
+    /** 移除格式化结果中的日期部分 */
+    useNoDateStyle(): void;
+    /** 移除格式化结果中的时间部分 */
+    useNoTimeStyle(): void;
   }
 
   /**
@@ -1625,6 +1868,8 @@ declare global {
    * 相对日期时间格式化类
    */
   class RelativeDateTimeFormatter {
+    /** 格式化使用的区域设置，如 "en"、"it"、"da"，未设置时使用设备当前区域 */
+    locale: string;
     /** 使用命名日期时间样式 */
     useNamedDateTimeStyle(): void;
     /** 使用数字日期时间样式 */
@@ -1706,6 +1951,10 @@ declare global {
   class XMLParser {
     /** XML 字符串 */
     string: string;
+    /** 文档开始解析回调 */
+    didStartDocument: () => void;
+    /** 文档解析完成回调 */
+    didEndDocument: () => void;
     /** 解析完成回调 */
     didStartElement: (elementName: string, attributes: Record<string, string>) => void;
     /** 元素结束回调 */
@@ -1735,6 +1984,16 @@ declare global {
     }>;
     /** 设置允许后台位置更新 */
     static setAllowsBackgroundLocationUpdates(allows: boolean): void;
+    /** 使用最佳精度获取位置（默认行为） */
+    static setAccuracyToBest(): void;
+    /** 将精度设置为百米以内 */
+    static setAccuracyToHundredMeters(): void;
+    /** 将精度设置为一公里以内 */
+    static setAccuracyToKilometer(): void;
+    /** 将精度设置为十米以内 */
+    static setAccuracyToTenMeters(): void;
+    /** 将精度设置为三公里以内 */
+    static setAccuracyToThreeKilometers(): void;
     /** 反向地理编码 */
     static reverseGeocode(
       latitude: number,
@@ -1762,20 +2021,16 @@ declare global {
     runsInApp: boolean;
     /** 是否在小组件中运行 */
     runsInWidget: boolean;
+    /** 是否在辅助小组件中运行（锁屏小组件，iOS 16+） */
+    runsInAccessoryWidget: boolean;
     /** 是否在通知中运行 */
     runsInNotification: boolean;
-    /** 是否使用 Siri 运行 */
+    /** 是否通过 Siri 运行 */
     runsWithSiri: boolean;
-    /** 是否在 Siri 中运行 */
-    runsInSiri: boolean;
-    /** 是否在快捷指令中运行 */
-    runsInShortcuts: boolean;
     /** 是否在操作扩展中运行 */
     runsInActionExtension: boolean;
     /** 是否从主屏幕运行 */
     runsFromHomeScreen: boolean;
-    /** 是否在 App Clip 中运行 */
-    runsInAppClip: boolean;
     /** 小组件类型（small, medium, large, extraLarge） */
     widgetFamily: string | null;
   };
@@ -1785,8 +2040,14 @@ declare global {
    * 提供传递给脚本的参数
    */
   const args: {
+    /** 分享面板传入的全部参数 */
+    all: any[];
+    /** 参数数量 */
+    length: number;
     /** 小组件参数 */
     widgetParameter: string | null;
+    /** 小组件动作，交互式控件触发时包含 id 和 isOn */
+    widgetAction: { id?: string; isOn?: boolean } | null;
     /** 查询参数 */
     queryParameters: Record<string, string>;
     /** URL 列表 */
@@ -1799,6 +2060,8 @@ declare global {
     fileURLs: string[];
     /** 快捷指令参数 */
     shortcutParameter: any;
+    /** Siri 快捷指令参数 */
+    siriShortcutArguments: any;
     /** 通知 */
     notification: Notification | null;
   };

@@ -1,4 +1,12 @@
 
+## [0.1.26-alpha.1](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.0...v0.1.26-alpha.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **build:** raise vite target to es2020 to stop helper injection breaking new Function ([b6dff2b](https://github.com/showlotus/open-scriptable/commit/b6dff2b72c413409a4362dc885fd9dfcaf7d7480))
+* **ci:** publish alpha to latest dist-tag so [@latest](https://github.com/latest) serves newest code ([1c1fc8d](https://github.com/showlotus/open-scriptable/commit/1c1fc8dd83828c5c402476a432768e0329618e4c))
+
 ## [0.1.26-alpha.0](https://github.com/showlotus/open-scriptable/compare/v0.1.25...v0.1.26-alpha.0) (2026-11-30)
 
 

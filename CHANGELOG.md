@@ -1,0 +1,49 @@
+
+## [0.1.26-alpha.0](https://github.com/showlotus/open-scriptable/compare/v0.1.25...v0.1.26-alpha.0) (2026-11-30)
+
+
+### Features
+
+* add dts type coverage check and expand scriptable types ([3545002](https://github.com/showlotus/open-scriptable/commit/35450020533dd1680f4f2b678341ed2d44bd227c))
+
+## [0.1.25](https://github.com/showlotus/open-scriptable/compare/v0.1.24...v0.1.25) (2026-11-05)
+
+
+### Features
+
+* **count-down:** support Chinese layout keywords ([c7b1fe4](https://github.com/showlotus/open-scriptable/commit/c7b1fe42c801ee6e782533ab89f3afc4b3f2169c))
+
+## [0.1.24](https://github.com/showlotus/open-scriptable/compare/v0.1.23...v0.1.24) (2026-10-11)
+
+
+### Features
+
+* **count-down:** add two-column grid layout via layout parameter ([000b33a](https://github.com/showlotus/open-scriptable/commit/000b33abf72d7300032cbfa3293d9e7881dac57f))
+
+## [0.1.23](https://github.com/showlotus/open-scriptable/compare/v0.1.22...v0.1.23) (2026-02-22)
+
+## [0.1.22](https://github.com/showlotus/open-scriptable/compare/v0.1.21...v0.1.22) (2026-01-08)
+
+
+### Features
+
+* add calendar event URLs to countdown widget ([b75ab62](https://github.com/showlotus/open-scriptable/commit/b75ab6275a0f871e735bb774064ad54628763793))
+
+## [0.1.21](https://github.com/showlotus/open-scriptable/compare/v0.1.20...v0.1.21) (2025-12-11)
+
+
+### Bug Fixes
+
+* set default options for render function in countdown widget ([deae45c](https://github.com/showlotus/open-scriptable/commit/deae45c4cf074462ec83cc5fceade22bdb6e13fa))
+
+## [0.1.20](https://github.com/showlotus/open-scriptable/compare/v0.1.19...v0.1.20) (2025-12-11)
+
+## [0.1.19](https://github.com/showlotus/open-scriptable/compare/728671047b5f6164aca0ba9fc985546fdc99dd50...v0.1.19) (2025-12-11)
+
+
+### Features
+
+* enhance count-down display with empty data handling and add post-publish script ([e9bf795](https://github.com/showlotus/open-scriptable/commit/e9bf795effb2a1dd418b9c022066b11ccb284008))
+* enhance post-publish script with version checking and CDN cache clearing ([7f2b3f4](https://github.com/showlotus/open-scriptable/commit/7f2b3f466f3c65f4c1f19009fea56e547e4b8bd5))
+* update count-down ([7286710](https://github.com/showlotus/open-scriptable/commit/728671047b5f6164aca0ba9fc985546fdc99dd50))
+* update widget size and add line drawing functionality ([6b449f2](https://github.com/showlotus/open-scriptable/commit/6b449f28f6a988d59853d9167730c4176d1398ee))

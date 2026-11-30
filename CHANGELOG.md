@@ -1,4 +1,12 @@
 
+## [0.1.26-alpha.2](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.1...v0.1.26-alpha.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci:** restore classic dist-tag semantics, alpha prereleases go to alpha tag ([82151b7](https://github.com/showlotus/open-scriptable/commit/82151b7f15f3c7d2dda1d5bae3453bad4c1470fc))
+* **post-publish:** verify [@latest](https://github.com/latest) content after purge and retry until it serves the new version ([dadaafd](https://github.com/showlotus/open-scriptable/commit/dadaafd3a22fd34c7b6d1a4a79d1836c11bfb35b))
+
 ## [0.1.26-alpha.1](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.0...v0.1.26-alpha.1) (2026-11-30)
 
 

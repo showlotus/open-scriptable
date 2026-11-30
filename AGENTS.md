@@ -39,5 +39,5 @@ pnpm release [major|minor|patch]  # 发版：bump 版本 + commit + tag + push�
 
 - `pnpm release` 要求工作区干净；它更新 `package.json` 版本、commit、打 `v*` tag 并 push。
 - 真正的 publish 只在 GitHub Actions（`.github/workflows/release.yml`，push `v*` tag 触发）执行：build → `pnpm publish` → `postpublish` 轮询等待 jsDelivr 同步并清缓存；`CHANGELOG.md` 生成与 GitHub Release 创建由 `.github/workflows/changelog.yml`（同样 `v*` tag 触发）负责。不要在本地 publish。
-- 如需发布预发布版本，运行 `pnpm release:alpha`：在当前版本基础上生成 `-alpha.N` 递增版本号（基于已有 tag）并打 `v*` tag。alpha 与正式版一样占用 `latest` dist-tag，发布后 `@latest` CDN 路径立即指向最新代码（含 alpha），便于真机测试；正式版发布时自然覆盖回来。
+- 如需发布预发布版本，运行 `pnpm release:alpha`：在当前版本基础上生成 `-alpha.N` 递增版本号（基于已有 tag）并打 `v*` tag。dist-tag 语义：prerelease 发布到 npm 的 `alpha`，正式版发布到 `latest`；真机测试 alpha 用 `@alpha` CDN 路径，小组件日常用 `@latest`（始终指向最新稳定版）。
 - husky pre-push 中的 `scripts/check-version.js` 只在分支名为 `_master` 时自动 bump patch；当前主分支是 `master`，该逻辑实际不会触发——版本更新一律走 `pnpm release`。

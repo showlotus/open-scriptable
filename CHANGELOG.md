@@ -1,4 +1,11 @@
 
+## [0.1.26-alpha.5](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.4...v0.1.26-alpha.5) (2026-12-01)
+
+
+### Bug Fixes
+
+* **count-down:** keep title and date text on a single line ([ead9cf2](https://github.com/showlotus/open-scriptable/commit/ead9cf2ae5a512a8d5cac95a040bd48a6ead9f03))
+
 ## [0.1.26-alpha.4](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.3...v0.1.26-alpha.4) (2026-12-01)
 
 

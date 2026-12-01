@@ -151,6 +151,8 @@ async function render(options: Options = {}) {
       ...defaultTheme,
       // 透明背景透出桌面壁纸（iOS 27.2+），不设置背景颜色
       backgroundColor: undefined,
+      dateDescriptionTextColor: new Color('#FFFFFF'),
+      daysUnitTextColor: new Color('#FFFFFF'),
     },
   };
 

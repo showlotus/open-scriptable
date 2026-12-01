@@ -8,7 +8,7 @@ interface Options {
    */
   calendarTypes?: string;
   /**
-   * 布局模式：single/单列 单列，double/双列 双列（仅中号、大号生效）
+   * 布局模式：single/单列 单列，double/双列 双列（仅中号、大号及超大尺寸生效）
    */
   layout?: string;
 }
@@ -45,7 +45,7 @@ interface Theme {
 }
 
 async function render(options: Options = {}) {
-  let widgetSize: string;
+  let widgetSize: WidgetFamily;
   // 获取当前小组件的尺寸
   if (config.runsInWidget) {
     widgetSize = config.widgetFamily || 'small';
@@ -121,15 +121,19 @@ async function render(options: Options = {}) {
   // 布局模式：默认单列
   const layout: 'single' | 'double' = parseLayout(resolvedOptions.layout) ?? 'single';
 
-  // 双列布局仅中号、大号生效，小号保持单列
+  // 双列布局仅中号、大号及超大尺寸生效，小号保持单列
   const isDoubleLayout = layout === 'double' && widgetSize !== 'small';
 
-  // 不同尺寸的要展示的数量
-  const sizeConfig: Record<string, number> = isDoubleLayout
-    ? { small: 3, medium: 6, large: 14 }
-    : { small: 3, medium: 3, large: 7 };
+  // 不同尺寸的要展示的行数
+  const sizeConfig: Record<WidgetFamily, number> = {
+    small: 3,
+    medium: 3,
+    large: 7,
+    extraLarge: 7,
+    extraLargePortrait: 11,
+  };
 
-  const displayCount: number = sizeConfig[widgetSize];
+  const displayCount: number = sizeConfig[widgetSize] * (isDoubleLayout ? 2 : 1);
 
   const defaultTheme: Theme = {
     backgroundColor: Color.dynamic(new Color('#FFFFFF'), new Color('#1c1c1c')),
@@ -422,6 +426,10 @@ async function render(options: Options = {}) {
       widget.presentMedium();
     } else if (widgetSize === 'large') {
       widget.presentLarge();
+    } else if (widgetSize === 'extraLarge') {
+      widget.presentExtraLarge();
+    } else if (widgetSize === 'extraLargePortrait') {
+      widget.presentExtraLargePortrait();
     }
   }
   Script.complete();

@@ -304,6 +304,7 @@ async function render(options: Options = {}) {
     const titleText = titleRow.addText(day.name);
     titleText.font = Font.mediumRoundedSystemFont(14);
     titleText.textColor = day.color ? new Color(day.color) : currentTheme.dateTitleTextColor;
+    titleText.lineLimit = 1;
 
     // 日期行
     const dateRow = leftContent.addStack();
@@ -314,6 +315,7 @@ async function render(options: Options = {}) {
     const dateText = dateRow.addText(day.isEmpty ? ' ' : day.dateStr);
     dateText.font = Font.mediumRoundedSystemFont(10);
     dateText.textColor = currentTheme.dateDescriptionTextColor;
+    dateText.lineLimit = 1;
 
     // 添加弹性间隔，将右侧内容推到右边
     parent.addSpacer();

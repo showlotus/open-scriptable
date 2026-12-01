@@ -2013,6 +2013,12 @@ declare global {
   // ==================== 全局对象 ====================
 
   /**
+   * 小组件类型
+   * extraLarge 仅 iPad 可用，extraLargePortrait 需 iOS 27+
+   */
+  type WidgetFamily = 'small' | 'medium' | 'large' | 'extraLarge' | 'extraLargePortrait';
+
+  /**
    * 配置对象
    * 提供有关脚本运行环境的信息
    */
@@ -2031,8 +2037,8 @@ declare global {
     runsInActionExtension: boolean;
     /** 是否从主屏幕运行 */
     runsFromHomeScreen: boolean;
-    /** 小组件类型（small, medium, large, extraLarge） */
-    widgetFamily: string | null;
+    /** 小组件类型 */
+    widgetFamily: WidgetFamily | null;
   };
 
   /**

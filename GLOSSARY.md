@@ -28,7 +28,7 @@ Scriptable 注入的全局对象，描述当前运行环境（是否在小组件
 _Avoid_: 用 config 指代调用方传入的配置（那是 Options）
 
 **组件尺寸**：
-Widget 的规格：small / medium / large / extraLarge，决定布局与内容量。
+iOS 与 iPadOS 主屏幕小组件的规格：small / medium / large / extraLarge / extraLargePortrait，决定布局与内容量。其中 extraLarge 仅 iPad 可用，extraLargePortrait 为竖屏超大尺寸（iOS 与 iPadOS 27+）。
 _Avoid_: 大小、size（口语混用）
 
 **主题 Theme**：

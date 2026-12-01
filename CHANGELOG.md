@@ -1,4 +1,12 @@
 
+## [0.1.26-alpha.3](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.2...v0.1.26-alpha.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **count-down:** skip backgroundColor when transparent theme is enabled ([c2c424a](https://github.com/showlotus/open-scriptable/commit/c2c424a420d9e5a9dbc61689551c46cd3c753cf2))
+* **release:** strip prerelease suffix before bumping version ([21f5e17](https://github.com/showlotus/open-scriptable/commit/21f5e17d5a60f9994451db1ad9799a6de8273e1b))
+
 ## [0.1.26-alpha.2](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.1...v0.1.26-alpha.2) (2026-11-30)
 
 

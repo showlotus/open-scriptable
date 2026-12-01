@@ -1,4 +1,11 @@
 
+## [0.1.26-alpha.7](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.6...v0.1.26-alpha.7) (2026-12-01)
+
+
+### Bug Fixes
+
+* **count-down:** use white divider line in transparent theme ([81b753d](https://github.com/showlotus/open-scriptable/commit/81b753dcf161375ca62641f7c6f9327bb38cfae4))
+
 ## [0.1.26-alpha.6](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.5...v0.1.26-alpha.6) (2026-12-01)
 
 

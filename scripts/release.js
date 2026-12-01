@@ -26,12 +26,13 @@ function getCurrentVersion() {
 }
 
 /**
- * 计算新版本号
+ * 计算新版本号，预发布版本先去掉后缀再计算（如 0.1.26-alpha.2 的 patch 正式版为 0.1.26）
  * @param {string} currentVersion 当前版本号
  * @param {string} type 版本类型 major|minor|patch
  */
 function calculateNewVersion(currentVersion, type) {
-  const [major, minor, patch] = currentVersion.split('.').map(Number);
+  const isPrerelease = currentVersion.includes('-');
+  const [major, minor, patch] = currentVersion.split('-')[0].split('.').map(Number);
 
   switch (type) {
     case 'major':
@@ -39,7 +40,7 @@ function calculateNewVersion(currentVersion, type) {
     case 'minor':
       return `${major}.${minor + 1}.0`;
     case 'patch':
-      return `${major}.${minor}.${patch + 1}`;
+      return isPrerelease ? `${major}.${minor}.${patch}` : `${major}.${minor}.${patch + 1}`;
     default:
       throw new Error(`不支持的版本类型: ${type}`);
   }

@@ -153,6 +153,7 @@ async function render(options: Options = {}) {
       backgroundColor: undefined,
       dateDescriptionTextColor: new Color('#FFFFFF'),
       daysUnitTextColor: new Color('#FFFFFF'),
+      lineColor: new Color('#FFFFFF', 0.2),
     },
   };
 

@@ -1,0 +1,18 @@
+{
+  "image": "res/count-down/xiaohongshu/transparent-theme.source.png",
+  "output": "res/count-down/xiaohongshu/transparent-theme.png",
+  "title": "开启透明主题",
+  "underlines": [{ "x0": 902, "x1": 1002, "y": 1558 }],
+  "labels": [
+    {
+      "number": 1,
+      "text": "用逗号追加「透明」，需最新版 Scriptable 及 iOS 27.2+",
+      "align": "left",
+      "x": 60,
+      "bottom": 2400,
+      "max_width": 1080,
+      "arrow_x": 952,
+      "target_y": 1590
+    }
+  ]
+}

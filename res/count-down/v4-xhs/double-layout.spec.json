@@ -1,0 +1,18 @@
+{
+  "image": "res/count-down/xiaohongshu/double-layout.source.png",
+  "output": "res/count-down/xiaohongshu/double-layout.png",
+  "title": "开启双列布局",
+  "underlines": [{ "x0": 902, "x1": 1002, "y": 1558 }],
+  "labels": [
+    {
+      "number": 1,
+      "text": "用逗号分隔后追加「双列」即可",
+      "align": "left",
+      "x": 60,
+      "bottom": 2360,
+      "max_width": 1080,
+      "arrow_x": 952,
+      "target_y": 1590
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "image": "res/count-down/xiaohongshu/edit-widget.source.png",
+  "output": "res/count-down/xiaohongshu/edit-widget.png",
+  "title": "长按编辑小组件并输入参数",
+  "underlines": [
+    { "x0": 384, "x1": 604, "y": 1055 },
+    { "x0": 2097, "x1": 2181, "y": 1558 }
+  ],
+  "labels": [
+    {
+      "number": 1,
+      "text": "长按小组件，点击「编辑小组件」",
+      "align": "left",
+      "x": 220,
+      "bottom": 2440,
+      "max_width": 720,
+      "arrow_x": 690,
+      "target_y": 1330
+    },
+    {
+      "number": 2,
+      "text": "在 Parameter 中输入日历名如「日常」，为空则展示所有日历",
+      "align": "right",
+      "x": 2280,
+      "bottom": 2440,
+      "max_width": 1080,
+      "arrow_x": 2139,
+      "target_y": 1590
+    }
+  ]
+}

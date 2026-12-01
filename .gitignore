@@ -28,3 +28,8 @@ lerna-debug.log*
 *.sln
 *.sw?
 tsconfig.tsbuildinfo
+
+# python
+__pycache__/
+*.pyc
+

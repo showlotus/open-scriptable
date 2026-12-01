@@ -1,0 +1,18 @@
+{
+  "image": "res/count-down/xiaohongshu/multi-calendar.source.png",
+  "output": "res/count-down/xiaohongshu/multi-calendar.png",
+  "title": "展示多个日历",
+  "underlines": [{ "x0": 772, "x1": 998, "y": 1558 }],
+  "labels": [
+    {
+      "number": 1,
+      "text": "展示多个日历时，用 / 分隔即可",
+      "align": "left",
+      "x": 55,
+      "bottom": 2360,
+      "max_width": 1080,
+      "arrow_x": 885,
+      "target_y": 1590
+    }
+  ]
+}

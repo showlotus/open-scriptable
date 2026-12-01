@@ -1,4 +1,6 @@
 
+## [0.1.26](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.7...v0.1.26) (2026-12-01)
+
 ## [0.1.26-alpha.7](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.6...v0.1.26-alpha.7) (2026-12-01)
 
 

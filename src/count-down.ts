@@ -15,9 +15,9 @@ interface Options {
 
 interface Theme {
   /**
-   * 小组件背景颜色
+   * 小组件背景颜色，透明主题不设置
    */
-  backgroundColor: Color;
+  backgroundColor?: Color;
   /**
    * 日期标题颜色
    */
@@ -145,8 +145,8 @@ async function render(options: Options = {}) {
     default: defaultTheme,
     transparent: {
       ...defaultTheme,
-      // 透明背景，透出桌面壁纸
-      backgroundColor: new Color('#000000', 0),
+      // 透明背景透出桌面壁纸（iOS 27.2+），不设置背景颜色
+      backgroundColor: undefined,
     },
   };
 
@@ -262,8 +262,10 @@ async function render(options: Options = {}) {
 
   // 创建小组件
   const widget = new ListWidget();
-  // 设置背景颜色
-  widget.backgroundColor = currentTheme.backgroundColor;
+  // 设置背景颜色，透明主题不设置，避免干扰透明样式
+  if (currentTheme.backgroundColor) {
+    widget.backgroundColor = currentTheme.backgroundColor;
+  }
   // 透明主题透出桌面壁纸（iOS 27.2+）
   if (themeName === 'transparent') {
     widget.backgroundStyle = 'transparent';

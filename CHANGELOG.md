@@ -1,4 +1,11 @@
 
+## [0.1.26-alpha.6](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.5...v0.1.26-alpha.6) (2026-12-01)
+
+
+### Bug Fixes
+
+* **count-down:** use white date and unit text in transparent theme ([ee68ff2](https://github.com/showlotus/open-scriptable/commit/ee68ff26db8374dfa08b7317115615952b6330fb))
+
 ## [0.1.26-alpha.5](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.4...v0.1.26-alpha.5) (2026-12-01)
 
 

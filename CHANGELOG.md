@@ -1,4 +1,12 @@
 
+## [0.1.26-alpha.4](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.3...v0.1.26-alpha.4) (2026-12-01)
+
+
+### Features
+
+* add WidgetFamily type for config.widgetFamily ([e828029](https://github.com/showlotus/open-scriptable/commit/e82802993d44b5530d4b394d94e16b1c427e319f))
+* **count-down:** support extraLarge and extraLargePortrait sizes ([7cfba96](https://github.com/showlotus/open-scriptable/commit/7cfba960ac4e41f9fd0c9cc08594d9042e2a28bc))
+
 ## [0.1.26-alpha.3](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.2...v0.1.26-alpha.3) (2026-12-01)
 
 

@@ -1,4 +1,11 @@
 
+## [0.1.26-alpha.8](https://github.com/showlotus/open-scriptable/compare/v0.1.26...v0.1.26-alpha.8) (2026-12-27)
+
+
+### Features
+
+* **ledger:** 按年份拆分账目并新增设置页与年度汇总 ([6325692](https://github.com/showlotus/open-scriptable/commit/6325692cfabfa55ac31bd9fec60b16304da9c108))
+
 ## [0.1.26](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.7...v0.1.26) (2026-12-01)
 
 ## [0.1.26-alpha.7](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.6...v0.1.26-alpha.7) (2026-12-01)

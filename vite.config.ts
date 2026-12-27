@@ -15,6 +15,8 @@ const input = readdirSync('./src')
   );
 
 export default defineConfig(({ mode }) => {
+  const isDev = mode === 'development';
+
   return {
     build: {
       target: 'es2020',
@@ -33,7 +35,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [removeTypesPlugin()],
     define: {
-      __IS_DEV__: mode === 'development',
+      __IS_DEV__: isDev,
     },
     server: {
       port: 3000,

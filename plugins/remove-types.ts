@@ -38,6 +38,18 @@ export const removeTypesPlugin = (): Plugin => {
             console.error('移除类型注解失败:', error);
             next();
           }
+        } else if (req.url && req.url.match(/^\/dist\/.+\.js$/)) {
+          // 直接返回 /dist/ 下的 .js 文件，避免 Vite dev server 注入内联 sourcemap
+          try {
+            const filePath = resolve(process.cwd(), req.url.slice(1));
+            const content = readFileSync(filePath, 'utf-8');
+            res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+            res.statusCode = 200;
+            res.end(content);
+          } catch (error) {
+            console.error('读取构建产物失败:', error);
+            next();
+          }
         } else {
           next();
         }

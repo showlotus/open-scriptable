@@ -1,4 +1,11 @@
 
+## [0.1.26-alpha.9](https://github.com/showlotus/open-scriptable/compare/v0.1.26-alpha.8...v0.1.26-alpha.9) (2026-12-28)
+
+
+### Features
+
+* **ledger:** 新增全部记录页与编辑页删除，首页改为跨年最近记录 ([e2fa42e](https://github.com/showlotus/open-scriptable/commit/e2fa42edd665edc176add9612f5ec2389649ddd5))
+
 ## [0.1.26-alpha.8](https://github.com/showlotus/open-scriptable/compare/v0.1.26...v0.1.26-alpha.8) (2026-12-27)
 
 

@@ -186,10 +186,13 @@ async function render() {
     return await alert.presentAlert();
   }
 
-  async function inputText(title: string, initial: string, placeholder = '') {
+  async function inputText(title: string, initial: string, placeholder = '', decimalKeyboard = false) {
     const alert = new Alert();
     alert.title = title;
-    alert.addTextField(placeholder, String(initial ?? ''));
+    const textField = alert.addTextField(placeholder, String(initial ?? ''));
+    if (decimalKeyboard && textField && typeof textField.setDecimalPadKeyboard === 'function') {
+      textField.setDecimalPadKeyboard();
+    }
     alert.addAction('确定');
     alert.addCancelAction('取消');
     const idx = await alert.presentAlert();
@@ -198,10 +201,16 @@ async function render() {
   }
 
   // ===== 管理面板（WebView 界面 + 原生输入控件） =====
-  function buildManageHtml(records: LedgerRecord[], categories: LedgerCategory[], selectedYear: string) {
+  function buildManageHtml(
+    recentRecords: Array<LedgerRecord & { year: string }>,
+    totalCount: number,
+    categories: LedgerCategory[],
+    currentYear: string,
+  ) {
     // 注入数据时转义 <，避免备注或分类名中出现 </script> 截断
-    const data = JSON.stringify(records).replace(/</g, '\\u003c');
+    const recentData = JSON.stringify(recentRecords).replace(/</g, '\\u003c');
     const categoryData = JSON.stringify(categories).replace(/</g, '\\u003c');
+    const currentYearData = JSON.stringify(currentYear).replace(/</g, '\\u003c');
 
     // 按当前 iOS 系统主版本选择圆角半径：
     // iOS 27 起页面基准圆角 34pt；iOS 26 为 26pt；旧系统 10pt
@@ -278,22 +287,27 @@ async function render() {
     will-change: transform;
   }
   #listPage { transform: translateX(0); }
-  #editPage, #settingsPage, #categoryPage {
+  #editPage, #allPage, #settingsPage, #categoryPage {
     transform: translateX(100%);
     z-index: 2;
     border-radius: var(--page-radius);
     overflow: hidden;
   }
   #categoryPage { z-index: 3; }
+  #editPage { z-index: 4; }
   /* 左边缘滑动时给当前页加全局阴影，与上一级页面形成层级 */
   #stage.swiping #editPage,
+  #stage.swiping #allPage,
   #stage.swiping #settingsPage,
   #stage.swiping #categoryPage {
     box-shadow: -12px 0 30px var(--page-shadow);
   }
-  #stage.editing #listPage,
-  #stage.settings-open #listPage { transform: translateX(-28%); }
+  #stage.editing:not(.all-open) #listPage,
+  #stage.settings-open #listPage,
+  #stage.all-open #listPage { transform: translateX(-28%); }
+  #stage.editing.all-open #allPage { transform: translateX(-28%); }
   #stage.editing #editPage,
+  #stage.all-open #allPage,
   #stage.settings-open #settingsPage,
   #stage.category-open #categoryPage {
     transform: translateX(0);
@@ -304,6 +318,7 @@ async function render() {
   #stage.category-open #settingsPage { transform: translateX(-28%); }
   /* 进入二级页面时放缓转场 */
   #stage.editing .page,
+  #stage.all-open .page,
   #stage.settings-open .page,
   #stage.category-open .page { transition-duration: 0.45s; }
 
@@ -316,8 +331,9 @@ async function render() {
     min-height: 44px;
   }
   .nav-inline { justify-content: space-between; }
-  /* 列表页滚动后：顶部居中标题淡入 + 底部出现 hairline */
-  .nav-list::after {
+  /* 滚动后顶部导航栏底部出现 hairline（首页大标题滚出时显示） */
+  .nav-list::after,
+  .nav-inline::after {
     content: "";
     position: absolute;
     left: 0;
@@ -330,7 +346,8 @@ async function render() {
     opacity: 0;
     transition: opacity 0.18s ease;
   }
-  #listPage.list-scrolled .nav-list::after { opacity: 1; }
+  #listPage.list-scrolled .nav-list::after,
+  .page.nav-scrolled .nav-inline::after { opacity: 1; }
   .list-nav-title {
     opacity: 0;
     transition: opacity 0.18s ease;
@@ -370,6 +387,11 @@ async function render() {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .all-header {
+    margin-top: 0;
+    padding: 4px 0 10px;
+  }
+  .all-entry { margin-top: 16px; }
   /* 年度收支汇总卡片 */
   .summary-card {
     margin-bottom: 12px;
@@ -472,13 +494,13 @@ async function render() {
     font-size: 15px;
     font-family: inherit;
     padding: 6px 0;
-    width: 56px;
+    width: 80px;
   }
   .back-btn:active { opacity: 0.4; }
-  .nav-right { width: 56px; flex-shrink: 0; }
+  .nav-right { width: 80px; flex-shrink: 0; }
   .nav-text-btn {
     flex-shrink: 0;
-    width: 56px;
+    width: 80px;
     border: none;
     background: none;
     color: var(--blue);
@@ -609,7 +631,11 @@ async function render() {
     white-space: nowrap;
   }
   /* 暂时隐藏账目条目行尾箭头；后续恢复时移除此规则即可 */
-  #list .row::after { display: none; }
+  #list .row::after,
+  #allList .row::after { display: none; }
+  /* 隐藏箭头后，列表分割线与顶部汇总卡片内容等宽（左右各内缩 16px） */
+  #list .swipe-row + .swipe-row::before,
+  #allList .swipe-row + .swipe-row::before { right: 16px; }
   /* 行尾箭头用伪元素绘制，避免为每行创建 SVG 节点，降低大列表渲染成本 */
   .row::after {
     content: "";
@@ -639,6 +665,14 @@ async function render() {
   .empty { text-align: center; padding: 64px 16px; }
   .empty-title { font-size: 16px; color: var(--label); }
   .empty-sub { margin-top: 6px; font-size: 12px; color: var(--secondary); }
+  /* 编辑页底部删除记录 */
+  .edit-delete-group { margin-top: 24px; }
+  .edit-delete-btn {
+    justify-content: center;
+    color: var(--red);
+    font-size: 15px;
+    font-weight: 500;
+  }
 
   .swipe-row.pressed .row { background: var(--pressed); }
   .cell:active, .cell.pressed { background: var(--pressed); }
@@ -739,6 +773,7 @@ async function render() {
      Safari 27.3+ / Chrome 139+ 支持 corner-shape，仅改变角的曲率形状，不改规范半径 */
   @supports (corner-shape: squircle) {
     #editPage,
+    #allPage,
     #settingsPage,
     #categoryPage,
     .group,
@@ -764,11 +799,35 @@ async function render() {
         <h1 class="title-large">账本</h1>
         <div class="header-meta">
           <div class="header-left">
-            <button class="year-btn" data-action="choose-year"><span id="activeYear">${selectedYear}</span> 年<svg class="year-chev" width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true"><path d="M1 1L4 3.8L7 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            <div class="title-sub" id="listCount">共 0 条记录</div>
+            <div class="title-sub" id="recentSub">最近记录</div>
           </div>
           <button class="header-action" data-action="open-settings">设置</button>
         </div>
+      </div>
+      <div id="empty" class="empty" style="display: none;">
+        <div class="empty-title">暂无记录</div>
+        <div class="empty-sub">去快捷指令记一笔</div>
+      </div>
+      <div class="group" id="list"></div>
+      <div class="group all-entry" id="allEntry" style="display: none;">
+        <div class="cell" data-action="open-all">
+          <span class="cell-label">全部记录</span>
+          <span class="cell-value" id="allEntryCount"></span>
+          <svg class="cell-chev" width="6" height="11" viewBox="0 0 7 13" fill="none" aria-hidden="true"><path d="M0.9 1.3L6.1 6.5L0.9 11.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="allPage" class="page">
+    <div class="nav nav-inline">
+      <button class="back-btn" data-action="back-all"><svg class="back-chev" width="8" height="14" viewBox="0 0 11 19" fill="none" aria-hidden="true"><path d="M9.25 2L1.75 9.5L9.25 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>账本</button>
+      <h1 class="title-inline">全部记录</h1>
+      <span class="nav-right"></span>
+    </div>
+    <div class="scroll" id="allScroll">
+      <div class="header-meta all-header">
+        <div class="title-sub" id="allCount">共 0 条记录</div>
+        <button class="year-btn" data-action="choose-year"><span id="activeYear">${currentYear}</span> 年<svg class="year-chev" width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true"><path d="M1 1L4 3.8L7 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="group summary-card" id="yearSummary" style="display: none;">
         <div class="summary-row">
@@ -784,20 +843,20 @@ async function render() {
           <span class="summary-amount" id="balanceTotal">0.00</span>
         </div>
       </div>
-      <div id="empty" class="empty" style="display: none;">
+      <div id="allEmpty" class="empty" style="display: none;">
         <div class="empty-title">暂无记录</div>
         <div class="empty-sub">去快捷指令记一笔</div>
       </div>
-      <div class="group" id="list"></div>
+      <div class="group" id="allList"></div>
     </div>
   </div>
   <div id="editPage" class="page">
     <div class="nav nav-inline">
-      <button class="back-btn" data-action="back"><svg class="back-chev" width="8" height="14" viewBox="0 0 11 19" fill="none" aria-hidden="true"><path d="M9.25 2L1.75 9.5L9.25 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>账本</button>
-      <h1 class="title-inline">编辑账目</h1>
+      <button class="back-btn" data-action="back"><svg class="back-chev" width="8" height="14" viewBox="0 0 11 19" fill="none" aria-hidden="true"><path d="M9.25 2L1.75 9.5L9.25 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="editBackLabel">账本</span></button>
+      <h1 class="title-inline">编辑记录</h1>
       <span class="nav-right"></span>
     </div>
-    <div class="scroll">
+    <div class="scroll" id="editScroll">
       <div class="group">
         <div class="cell" data-action="pick-amount">
           <span class="cell-label">金额</span>
@@ -819,6 +878,9 @@ async function render() {
           <span class="cell-value" id="f-note"></span>
           <svg class="cell-chev" width="6" height="11" viewBox="0 0 7 13" fill="none" aria-hidden="true"><path d="M0.9 1.3L6.1 6.5L0.9 11.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
+      </div>
+      <div class="group edit-delete-group">
+        <div class="cell edit-delete-btn" data-action="delete-draft">删除记录</div>
       </div>
     </div>
   </div>
@@ -860,13 +922,20 @@ async function render() {
   </div>
 </div>
 <script>
-  var INITIAL_RECORDS = ${data};
-  var records = INITIAL_RECORDS;
-  var INITIAL_CATEGORIES = ${categoryData};
-  var categories = INITIAL_CATEGORIES.slice();
-  var selectedYear = ${JSON.stringify(selectedYear)};
+  var recentRecords = ${recentData};
+  var totalRecordCount = ${totalCount};
+  var currentYear = ${currentYearData};
+  var selectedYear = currentYear;
+  var yearRecords = [];
+  var yearLoaded = false;
+  var categories = ${categoryData}.slice();
   var catEditing = false;
   var draft = null;
+  var editFromAll = false;
+  // 全部记录页无限滚动：首批 30 条，每次追加 15 条
+  var ALL_FIRST_BATCH = 30;
+  var ALL_APPEND_BATCH = 15;
+  var allRenderLimit = ALL_FIRST_BATCH;
 
   function formatAmount(n) {
     var num = Number(n);
@@ -875,10 +944,10 @@ async function render() {
     return sign + Math.abs(num).toFixed(2);
   }
 
-  function formatListDateTime(datetime) {
+  function formatListDateTime(datetime, withYear) {
     var matched = String(datetime || '').match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[ T](\\d{1,2}):(\\d{2}))?/);
     if (!matched) return String(datetime || '');
-    var text = parseInt(matched[2], 10) + '月' + parseInt(matched[3], 10) + '日';
+    var text = (withYear ? matched[1] + '年' : '') + parseInt(matched[2], 10) + '月' + parseInt(matched[3], 10) + '日';
     if (matched[4] != null) {
       text += ' ' + matched[4] + ':' + matched[5];
     }
@@ -893,12 +962,53 @@ async function render() {
       .replace(/"/g, '&quot;');
   }
 
-  function sortedRecords() {
-    return records.slice().sort(function (a, b) {
+  function sortedRecords(list) {
+    return list.slice().sort(function (a, b) {
       var byTime = String(b.datetime || '').localeCompare(String(a.datetime || ''));
       if (byTime !== 0) return byTime;
       return String(b.id || '').localeCompare(String(a.id || ''));
     });
+  }
+
+  function tagYear(list, year) {
+    var out = [];
+    var items = list || [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      out.push({
+        id: item.id,
+        amount: item.amount,
+        datetime: item.datetime,
+        categoryId: item.categoryId,
+        category: item.category,
+        note: item.note,
+        year: year
+      });
+    }
+    return out;
+  }
+
+  function recordRowsHtml(list, scope) {
+    var html = '';
+    var sorted = sortedRecords(list);
+    for (var i = 0; i < sorted.length; i++) {
+      var r = sorted[i];
+      var year = r.year || selectedYear;
+      html += '<div class="swipe-row" data-swipe-id="' + scope + '-' + esc(r.id) + '">' +
+        '<button class="swipe-delete" data-action="ask-delete" data-id="' + esc(r.id) + '" data-year="' + esc(year) + '">删除</button>' +
+        '<div class="row" data-action="edit" data-id="' + esc(r.id) + '" data-scope="' + scope + '">' +
+        '<div class="row-main">' +
+        '<div class="row-title record-title">' +
+        '<span class="record-cat">' + esc(r.category || '未分类') + '</span>' +
+        (r.note ? '<span class="record-note">' + esc(r.note) + '</span>' : '') +
+        '</div>' +
+        '<div class="row-sub">' + esc(formatListDateTime(r.datetime, scope === 'home')) + '</div>' +
+        '</div>' +
+        '<div class="record-amount">' + esc(formatAmount(r.amount)) + '</div>' +
+        '</div>' +
+        '</div>';
+    }
+    return html;
   }
 
   var listTitleThreshold = -1;
@@ -919,24 +1029,105 @@ async function render() {
   var listScrollEl = document.getElementById('listScroll');
   if (listScrollEl) listScrollEl.addEventListener('scroll', updateListTitle, { passive: true });
 
-  function renderList() {
-    openedSwipeId = null;
+  // 二级页面滚动后，内容被顶部导航栏遮挡时在导航栏底部显示 hairline
+  function syncNavScroll(pageId, scrollId) {
+    var pageEl = document.getElementById(pageId);
+    var scrollEl = document.getElementById(scrollId);
+    if (!pageEl || !scrollEl) return;
+    pageEl.classList.toggle('nav-scrolled', scrollEl.scrollTop > 0);
+  }
+
+  function resetPageScroll(pageId, scrollId) {
+    var pageEl = document.getElementById(pageId);
+    var scrollEl = document.getElementById(scrollId);
+    if (scrollEl) scrollEl.scrollTop = 0;
+    if (pageEl) pageEl.classList.remove('nav-scrolled');
+  }
+
+  function bindNavScrollBorder(pageId, scrollId) {
+    var scrollEl = document.getElementById(scrollId);
+    if (!scrollEl) return;
+    scrollEl.addEventListener('scroll', function () { syncNavScroll(pageId, scrollId); }, { passive: true });
+  }
+
+  bindNavScrollBorder('allPage', 'allScroll');
+  bindNavScrollBorder('settingsPage', 'settingsScroll');
+  bindNavScrollBorder('categoryPage', 'catScroll');
+  bindNavScrollBorder('editPage', 'editScroll');
+
+  // 全部记录页无限滚动：滚动到距底部约半屏时追加下一批
+  function appendMoreAllRows() {
+    if (!yearLoaded || allRenderLimit >= yearRecords.length) return;
+    var listEl = document.getElementById('allList');
+    if (!listEl) return;
+    var sorted = sortedRecords(yearRecords);
+    var next = sorted.slice(allRenderLimit, allRenderLimit + ALL_APPEND_BATCH);
+    if (!next.length) return;
+    listEl.insertAdjacentHTML('beforeend', recordRowsHtml(next, 'all'));
+    allRenderLimit += next.length;
+  }
+
+  function maybeAppendAllRows() {
+    if (!yearLoaded || allRenderLimit >= yearRecords.length) return;
+    var scrollEl = document.getElementById('allScroll');
+    if (!scrollEl) return;
+    var remaining = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
+    if (remaining <= scrollEl.clientHeight * 0.5) appendMoreAllRows();
+  }
+
+  var allScrollEl = document.getElementById('allScroll');
+  if (allScrollEl) allScrollEl.addEventListener('scroll', maybeAppendAllRows, { passive: true });
+
+  function renderHome() {
     var listEl = document.getElementById('list');
     var emptyEl = document.getElementById('empty');
-    var countEl = document.getElementById('listCount');
+    var subEl = document.getElementById('recentSub');
+    var entryEl = document.getElementById('allEntry');
+    var entryCountEl = document.getElementById('allEntryCount');
+    var hasRecords = totalRecordCount > 0;
+    if (subEl) subEl.style.display = hasRecords ? '' : 'none';
+    if (entryEl) entryEl.style.display = hasRecords ? '' : 'none';
+    if (entryCountEl) entryCountEl.textContent = '共 ' + totalRecordCount + ' 条';
+    if (!hasRecords || recentRecords.length === 0) {
+      if (listEl) {
+        listEl.style.display = 'none';
+        listEl.innerHTML = '';
+      }
+      if (emptyEl) emptyEl.style.display = 'block';
+      updateListTitle();
+      return;
+    }
+    if (listEl) {
+      listEl.style.display = 'block';
+      listEl.innerHTML = recordRowsHtml(recentRecords, 'home');
+    }
+    if (emptyEl) emptyEl.style.display = 'none';
+    updateListTitle();
+  }
+
+  function renderAll() {
+    var yearEl = document.getElementById('activeYear');
+    if (yearEl) yearEl.textContent = selectedYear;
+    var countEl = document.getElementById('allCount');
+    if (countEl) countEl.textContent = '共 ' + yearRecords.length + ' 条记录';
     var summaryEl = document.getElementById('yearSummary');
-    var incomeCountEl = document.getElementById('incomeCount');
-    var expenseCountEl = document.getElementById('expenseCount');
-    var incomeTotalEl = document.getElementById('incomeTotal');
-    var expenseTotalEl = document.getElementById('expenseTotal');
-    var balanceTotalEl = document.getElementById('balanceTotal');
-    countEl.textContent = '共 ' + records.length + ' 条记录';
+    var listEl = document.getElementById('allList');
+    var emptyEl = document.getElementById('allEmpty');
+    if (!yearLoaded) {
+      if (summaryEl) summaryEl.style.display = 'none';
+      if (listEl) {
+        listEl.style.display = 'none';
+        listEl.innerHTML = '';
+      }
+      if (emptyEl) emptyEl.style.display = 'none';
+      return;
+    }
     var incomeCount = 0;
     var incomeTotal = 0;
     var expenseCount = 0;
     var expenseTotal = 0;
-    for (var j = 0; j < records.length; j++) {
-      var itemAmount = Number(records[j].amount);
+    for (var j = 0; j < yearRecords.length; j++) {
+      var itemAmount = Number(yearRecords[j].amount);
       if (itemAmount > 0) {
         incomeCount++;
         incomeTotal += itemAmount;
@@ -946,42 +1137,31 @@ async function render() {
       }
     }
     var balanceTotal = incomeTotal + expenseTotal;
-    if (summaryEl) summaryEl.style.display = records.length > 0 ? 'block' : 'none';
+    if (summaryEl) summaryEl.style.display = yearRecords.length > 0 ? 'block' : 'none';
+    var incomeCountEl = document.getElementById('incomeCount');
+    var expenseCountEl = document.getElementById('expenseCount');
+    var incomeTotalEl = document.getElementById('incomeTotal');
+    var expenseTotalEl = document.getElementById('expenseTotal');
+    var balanceTotalEl = document.getElementById('balanceTotal');
     if (incomeCountEl) incomeCountEl.textContent = incomeCount + ' 笔';
     if (expenseCountEl) expenseCountEl.textContent = expenseCount + ' 笔';
     if (incomeTotalEl) incomeTotalEl.textContent = formatAmount(incomeTotal);
     if (expenseTotalEl) expenseTotalEl.textContent = formatAmount(expenseTotal);
     if (balanceTotalEl) balanceTotalEl.textContent = formatAmount(balanceTotal);
-
-    if (records.length === 0) {
-      listEl.style.display = 'none';
-      emptyEl.style.display = 'block';
-      updateListTitle();
+    if (yearRecords.length === 0) {
+      if (listEl) {
+        listEl.style.display = 'none';
+        listEl.innerHTML = '';
+      }
+      if (emptyEl) emptyEl.style.display = 'block';
       return;
     }
-    listEl.style.display = 'block';
-    emptyEl.style.display = 'none';
-
-    var html = '';
-    var list = sortedRecords();
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      html += '<div class="swipe-row" data-swipe-id="' + esc(r.id) + '">' +
-        '<button class="swipe-delete" data-action="ask-delete" data-id="' + esc(r.id) + '">删除</button>' +
-        '<div class="row" data-action="edit" data-id="' + esc(r.id) + '">' +
-        '<div class="row-main">' +
-        '<div class="row-title record-title">' +
-        '<span class="record-cat">' + esc(r.category || '未分类') + '</span>' +
-        (r.note ? '<span class="record-note">' + esc(r.note) + '</span>' : '') +
-        '</div>' +
-        '<div class="row-sub">' + esc(formatListDateTime(r.datetime)) + '</div>' +
-        '</div>' +
-        '<div class="record-amount">' + esc(formatAmount(r.amount)) + '</div>' +
-        '</div>' +
-        '</div>';
+    if (listEl) {
+      var sorted = sortedRecords(yearRecords);
+      listEl.style.display = 'block';
+      listEl.innerHTML = recordRowsHtml(sorted.slice(0, allRenderLimit), 'all');
     }
-    listEl.innerHTML = html;
-    updateListTitle();
+    if (emptyEl) emptyEl.style.display = 'none';
   }
 
   function sendAction(path) {
@@ -990,19 +1170,30 @@ async function render() {
       (path.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now() + Math.random().toString(36).slice(2, 6);
   }
 
-  function askDelete(id) {
-    sendAction('confirm-delete?id=' + encodeURIComponent(id));
+  function askDelete(id, year) {
+    sendAction(
+      'confirm-delete?id=' + encodeURIComponent(id) + '&year=' + encodeURIComponent(year || ''),
+    );
   }
 
-  function startEdit(id) {
+  function askDeleteDraft() {
+    if (!draft) return;
+    askDelete(draft.id, draft.year || '');
+  }
+
+  function startEdit(id, scope) {
+    var source = scope === 'all' ? yearRecords : recentRecords;
     var found = null;
-    for (var i = 0; i < records.length; i++) {
-      if (records[i].id === id) { found = records[i]; break; }
+    for (var i = 0; i < source.length; i++) {
+      if (source[i].id === id) { found = source[i]; break; }
     }
     if (!found) return;
+    editFromAll = scope === 'all';
+    var backLabelEl = document.getElementById('editBackLabel');
+    if (backLabelEl) backLabelEl.textContent = editFromAll ? '全部记录' : '账本';
     draft = {
       id: found.id,
-      year: selectedYear,
+      year: found.year || selectedYear,
       amount: found.amount,
       datetime: found.datetime || '',
       categoryId: found.categoryId || '',
@@ -1010,19 +1201,40 @@ async function render() {
       note: found.note || ''
     };
     refreshEditFields();
+    resetPageScroll('editPage', 'editScroll');
     document.getElementById('stage').classList.add('editing');
   }
 
   function goBack() {
     document.getElementById('stage').classList.remove('editing');
-    renderList();
+    renderHome();
+    renderAll();
+  }
+
+  // ===== 全部记录页 =====
+  function openAllPage() {
+    closeOpenedSwipe();
+    resetPageScroll('allPage', 'allScroll');
+    // 每次进入都默认当前自然年，不做会话记忆
+    selectedYear = currentYear;
+    yearRecords = [];
+    yearLoaded = false;
+    allRenderLimit = ALL_FIRST_BATCH;
+    renderAll();
+    document.getElementById('stage').classList.add('all-open');
+    sendAction('open-all');
+  }
+
+  function closeAllPage() {
+    closeOpenedSwipe();
+    document.getElementById('stage').classList.remove('all-open');
+    renderHome();
   }
 
   // ===== 设置页 =====
   function openSettingsPage() {
     closeOpenedSwipe();
-    var scrollEl = document.getElementById('settingsScroll');
-    if (scrollEl) scrollEl.scrollTop = 0;
+    resetPageScroll('settingsPage', 'settingsScroll');
     document.getElementById('stage').classList.add('settings-open');
   }
 
@@ -1091,8 +1303,7 @@ async function render() {
     var stage = document.getElementById('stage');
     stage.classList.remove('cat-editing');
     renderCategories();
-    var scrollEl = document.getElementById('catScroll');
-    if (scrollEl) scrollEl.scrollTop = 0;
+    resetPageScroll('categoryPage', 'catScroll');
     stage.classList.add('settings-open');
     stage.classList.add('category-open');
     // 每次进入都重新读取文件，保证列表最新
@@ -1173,17 +1384,25 @@ async function render() {
 
   function refreshEditFields() {
     if (!draft) return;
-    document.getElementById('f-amount').textContent = String(draft.amount == null ? '' : draft.amount);
+    var amountText = '';
+    if (draft.amount != null && draft.amount !== '') {
+      var amountNum = Number(draft.amount);
+      amountText = isFinite(amountNum) ? formatAmount(amountNum) : String(draft.amount);
+    }
+    document.getElementById('f-amount').textContent = amountText;
     document.getElementById('f-category').textContent = draft.category || '未设置';
-    document.getElementById('f-date').textContent = draft.datetime || '未设置';
+    document.getElementById('f-date').textContent = draft.datetime ? formatListDateTime(draft.datetime, true) : '未设置';
     document.getElementById('f-note').textContent = draft.note || '';
   }
 
   function pickAmount() {
-    sendAction('prompt?field=amount&kind=text' +
-      '&title=' + encodeURIComponent('金额（支出请填负数）') +
-      '&placeholder=' + encodeURIComponent('0.00') +
-      '&initial=' + encodeURIComponent(String(draft.amount == null ? '' : draft.amount)));
+    var initial = '';
+    if (draft.amount != null && draft.amount !== '') {
+      var amount = Number(draft.amount);
+      if (isFinite(amount)) initial = String(Math.abs(amount));
+    }
+    sendAction('prompt?field=amount&kind=amount' +
+      (initial !== '' ? '&initial=' + encodeURIComponent(initial) : ''));
   }
 
   function pickCategory() {
@@ -1221,9 +1440,12 @@ async function render() {
     var target = el.closest('[data-action]');
     if (openedSwipeId) {
       // 点击已展开的行本身：先收起滑出的按钮，不进入编辑/重命名
-      if (target && target.getAttribute('data-action') === 'edit' && target.getAttribute('data-id') === openedSwipeId) {
-        closeOpenedSwipe();
-        return;
+      if (target && target.getAttribute('data-action') === 'edit') {
+        var editWrap = target.closest('.swipe-row');
+        if (editWrap && editWrap.getAttribute('data-swipe-id') === openedSwipeId) {
+          closeOpenedSwipe();
+          return;
+        }
       }
       if (target && target.getAttribute('data-action') === 'rename-category') {
         var swipeWrap = target.closest('.swipe-row');
@@ -1239,9 +1461,14 @@ async function render() {
     if (!target) return;
     var action = target.getAttribute('data-action');
     var id = target.getAttribute('data-id') || '';
-    if (action === 'edit') startEdit(id);
-    else if (action === 'ask-delete') askDelete(id);
+    var scope = target.getAttribute('data-scope') || '';
+    var year = target.getAttribute('data-year') || '';
+    if (action === 'edit') startEdit(id, scope);
+    else if (action === 'ask-delete') askDelete(id, year);
+    else if (action === 'delete-draft') askDeleteDraft();
     else if (action === 'back') goBack();
+    else if (action === 'back-all') closeAllPage();
+    else if (action === 'open-all') openAllPage();
     else if (action === 'pick-amount') pickAmount();
     else if (action === 'pick-category') pickCategory();
     else if (action === 'pick-date') pickDate();
@@ -1311,6 +1538,8 @@ async function render() {
     if (el.closest('.swipe-delete') || el.closest('.cat-grip')) return;
     var swipeRowEl = el.closest('.swipe-row');
     if (!swipeRowEl) return;
+    // 暂时禁用账目列表左滑删除，删除统一走编辑页；后续放开时移除此判断
+    if (swipeRowEl.closest('#list, #allList')) return;
     var rowId = swipeRowEl.getAttribute('data-swipe-id') || '';
     var rowEl = swipeRowEl.querySelector('.row');
     if (!rowEl) return;
@@ -1386,17 +1615,22 @@ async function render() {
   document.addEventListener('touchend', function () { finishRowSwipe(false); }, { passive: true });
   document.addEventListener('touchcancel', function () { finishRowSwipe(true); }, { passive: true });
 
-  // 编辑页/设置页/分类页：任意区域向右滑，交互式返回上一页
+  // 编辑页/全部记录页/设置页/分类页：任意区域向右滑，交互式返回上一页
   function activePageId() {
     var stage = document.getElementById('stage');
     if (stage.classList.contains('editing')) return 'editPage';
     if (stage.classList.contains('category-open')) return 'categoryPage';
     if (stage.classList.contains('settings-open')) return 'settingsPage';
+    if (stage.classList.contains('all-open')) return 'allPage';
     return '';
   }
 
   function previousPageFor(pageId) {
-    return document.getElementById(pageId === 'categoryPage' ? 'settingsPage' : 'listPage');
+    if (pageId === 'categoryPage') return document.getElementById('settingsPage');
+    if (pageId === 'editPage' && document.getElementById('stage').classList.contains('all-open')) {
+      return document.getElementById('allPage');
+    }
+    return document.getElementById('listPage');
   }
 
   document.addEventListener('touchstart', function (e) {
@@ -1406,6 +1640,11 @@ async function render() {
     var el = e.target;
     if (el && el.closest && (el.closest('.cat-grip') || el.closest('.cat-minus') || el.closest('.swipe-delete'))) return;
     if (catDrag) return;
+    // 已展开删除按钮的行优先由行滑动收起，不触发页面返回
+    if (openedSwipeId && el && el.closest) {
+      var openedRow = el.closest('.swipe-row');
+      if (openedRow && openedRow.getAttribute('data-swipe-id') === openedSwipeId) return;
+    }
     var t = e.touches[0];
     var shadowAlpha = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 0.6 : 0.18;
     edgeSwipe = {
@@ -1500,7 +1739,8 @@ async function render() {
         pageEl.style.boxShadow = '-12px 0 30px rgba(0, 0, 0, 0)';
         if (swipe.pageId === 'editPage') goBack();
         else if (swipe.pageId === 'categoryPage') closeCategoryPage();
-        else closeSettingsPage();
+        else if (swipe.pageId === 'settingsPage') closeSettingsPage();
+        else closeAllPage();
       } else {
         // 未达阈值：弹回当前页并恢复阴影
         pageEl.style.boxShadow = '';
@@ -1575,28 +1815,44 @@ async function render() {
     return JSON.stringify(draft);
   };
 
-  window.__onSaved = function (updated, draftYear) {
-    // 自动保存成功后只刷新底层列表，留在编辑页继续编辑
-    records = updated || [];
-    if (draft && draftYear) draft.year = draftYear;
-    renderList();
-  };
-
-  window.__onDeleted = function (updated) {
-    records = updated || [];
-    renderList();
+  window.__onData = function (payload) {
+    if (!payload) return;
+    recentRecords = payload.recent || [];
+    totalRecordCount = Number(payload.total) || 0;
+    selectedYear = String(payload.year || selectedYear);
+    yearRecords = tagYear(payload.records || [], selectedYear);
+    yearLoaded = true;
+    // 自动保存成功后只刷新底层列表与草稿年份，留在编辑页继续编辑
+    if (payload.savedId && payload.savedYear && draft && draft.id === payload.savedId) {
+      draft.year = String(payload.savedYear);
+    }
+    // 在编辑页确认删除后关闭编辑页并返回来源页
+    var stageEl = document.getElementById('stage');
+    var deletedDraft = !!(
+      payload.deletedId &&
+      draft &&
+      draft.id === payload.deletedId &&
+      stageEl.classList.contains('editing')
+    );
+    if (deletedDraft) {
+      draft = null;
+      stageEl.classList.remove('editing');
+    }
+    openedSwipeId = null;
+    renderHome();
+    renderAll();
   };
 
   window.__onYearData = function (payload) {
     if (!payload) return;
     openedSwipeId = null;
     selectedYear = String(payload.year || selectedYear);
-    records = payload.records || [];
-    var yearEl = document.getElementById('activeYear');
-    if (yearEl) yearEl.textContent = selectedYear;
-    var scrollEl = document.getElementById('listScroll');
-    if (scrollEl) scrollEl.scrollTop = 0;
-    renderList();
+    yearRecords = tagYear(payload.records || [], selectedYear);
+    yearLoaded = true;
+    // 进入页面或切换年份：重置为首批 30 条并回到顶部
+    allRenderLimit = ALL_FIRST_BATCH;
+    resetPageScroll('allPage', 'allScroll');
+    renderAll();
   };
 
   window.__onCategories = function (list) {
@@ -1610,7 +1866,8 @@ async function render() {
     renderCategories();
   };
 
-  renderList();
+  renderHome();
+  renderAll();
   renderCategories();
 </script>
 </body>
@@ -1619,9 +1876,25 @@ async function render() {
 
   async function presentManage() {
     const currentYear = dateKey().slice(0, 4);
-    const existingYears = listYears();
-    let selectedYear = existingYears.includes(currentYear) ? currentYear : existingYears[0] || currentYear;
-    const records = await loadYearRecords(selectedYear);
+    // 全部记录页默认年份：每次进入都取当前自然年，不做会话记忆
+    let selectedYear = currentYear;
+
+    // 首页最近记录：跨所有年份按时间倒序取最新 5 条，并统计总条数
+    async function loadRecentData() {
+      const entries: Array<LedgerRecord & { year: string }> = [];
+      for (const year of listYears()) {
+        const list = await loadYearRecords(year);
+        for (const r of list) entries.push({ ...r, year });
+      }
+      entries.sort((a, b) => {
+        const byTime = String(b.datetime || '').localeCompare(String(a.datetime || ''));
+        if (byTime !== 0) return byTime;
+        return String(b.id || '').localeCompare(String(a.id || ''));
+      });
+      return { recent: entries.slice(0, 5), total: entries.length };
+    }
+
+    const initialRecent = await loadRecentData();
     const categories = await loadCategories();
     const webView = new WebView();
     const queue: string[] = [];
@@ -1637,6 +1910,21 @@ async function render() {
         const pending = webView.evaluateJavaScript(code);
         if (pending && typeof pending.catch === 'function') pending.catch(() => {});
       } catch (e) {}
+    }
+
+    // 写入后统一刷新首页最近记录、总条数与全部记录页当前年份数据
+    async function pushData(meta?: { savedId?: string; savedYear?: string; deletedId?: string }) {
+      const recent = await loadRecentData();
+      const yearRecords = await loadYearRecords(selectedYear);
+      callWeb('__onData', {
+        recent: recent.recent,
+        total: recent.total,
+        year: selectedYear,
+        records: yearRecords,
+        savedId: meta && meta.savedId ? meta.savedId : '',
+        savedYear: meta && meta.savedYear ? meta.savedYear : '',
+        deletedId: meta && meta.deletedId ? meta.deletedId : '',
+      });
     }
 
     function parseParams(url: string) {
@@ -1659,11 +1947,22 @@ async function render() {
         if (kind === 'text') {
           const value = await inputText(params.title || '', params.initial || '', params.placeholder || '');
           if (value === null) return;
-          if (field === 'amount' && !Number.isFinite(Number(value))) {
-            await presentMessage('金额无效', value);
+          await callWeb('__onPromptResult', { field, value });
+        } else if (kind === 'amount') {
+          // 金额编辑拆成两步：先选支出/收入，再输入不带符号的金额
+          const typeIdx = await chooseAction('选择金额类型', ['支出', '收入']);
+          if (typeIdx < 0) return;
+          const isExpense = typeIdx === 0;
+          const value = await inputText(isExpense ? '支出金额' : '收入金额', params.initial || '', '0.00', true);
+          if (value === null) return;
+          const text = value.trim();
+          const amount = Number(text);
+          if (!text || !Number.isFinite(amount)) {
+            await presentMessage('金额无效', text || '(空)');
             return;
           }
-          await callWeb('__onPromptResult', { field, value });
+          const signed = Math.abs(amount) * (isExpense ? -1 : 1);
+          await callWeb('__onPromptResult', { field, value: String(signed) });
         } else if (kind === 'date') {
           const picker = new DatePicker();
           picker.initialDate = params.initial ? new Date(params.initial) : new Date();
@@ -1671,6 +1970,13 @@ async function render() {
           if (!picked) return;
           await callWeb('__onPromptResult', { field, value: `${dateKey(picked)} ${timeKey(picked)}` });
         }
+        return;
+      }
+
+      if (action === 'open-all') {
+        selectedYear = currentYear;
+        const yearRecords = await loadYearRecords(selectedYear);
+        await callWeb('__onYearData', { year: selectedYear, records: yearRecords });
         return;
       }
 
@@ -1787,10 +2093,7 @@ async function render() {
           }
         }
         saveCategories(list);
-        if (synced) {
-          const activeRecords = await loadYearRecords(selectedYear);
-          await callWeb('__onSaved', activeRecords);
-        }
+        if (synced) await pushData();
         await callWeb('__onCategories', list);
         return;
       }
@@ -1804,15 +2107,9 @@ async function render() {
           return;
         }
         const name = list[idx].name;
-        let used = 0;
-        for (const year of listYears()) {
-          const yearRecords = await loadYearRecords(year);
-          used += yearRecords.filter(r => r.categoryId === id).length;
-        }
         const alert = new Alert();
-        alert.title = `删除分类「${name}」？`;
-        alert.message =
-          used > 0 ? `有 ${used} 条历史账目使用该分类，删除后这些账目仍保留原分类名。` : '删除后不可恢复。';
+        // 标题保持单行且不设置 message，确保原生弹窗标题居中
+        alert.title = `删除“${name}”分类？`;
         alert.addDestructiveAction('删除');
         alert.addCancelAction('取消');
         if ((await alert.presentAlert()) < 0) return;
@@ -1894,27 +2191,45 @@ async function render() {
           saveYearRecords(newYear, targetRecords);
           saveYearRecords(sourceYear, sourceRecords);
         }
-        const activeRecords = await loadYearRecords(selectedYear);
-        await callWeb('__onSaved', activeRecords, newYear);
+        await pushData({ savedId: updated.id, savedYear: newYear });
         return;
       }
 
       if (action === 'confirm-delete') {
-        const all = await loadYearRecords(selectedYear);
-        const target = all.find(x => x.id === params.id);
+        const id = params.id || '';
+        const requestedYear = /^\d{4}$/.test(params.year || '') ? params.year : '';
+        const candidates: string[] = [];
+        if (requestedYear) candidates.push(requestedYear);
+        if (!candidates.includes(selectedYear)) candidates.push(selectedYear);
+        for (const y of listYears()) {
+          if (!candidates.includes(y)) candidates.push(y);
+        }
+        let targetYear = '';
+        let target: LedgerRecord | undefined;
+        let targetRecords: LedgerRecord[] = [];
+        for (const y of candidates) {
+          const list = await loadYearRecords(y);
+          const found = list.find(x => x.id === id);
+          if (found) {
+            targetYear = y;
+            target = found;
+            targetRecords = list;
+            break;
+          }
+        }
         if (!target) {
-          await callWeb('__onDeleted', all);
+          await pushData();
           return;
         }
         const alert = new Alert();
-        alert.title = '删除这条账目？';
-        alert.message = `${target.datetime || '时间未设置'}  ${target.category || '未分类'}  ${formatAmount(target.amount)}  ${target.note || ''}`;
-        alert.addAction('删除');
+        alert.title = '删除这条记录？';
+        // 编辑页已展示记录详情，确认弹窗不再重复日期/分类/金额/备注，保持标题居中与简洁
+        alert.addDestructiveAction('删除');
         alert.addCancelAction('取消');
         if ((await alert.presentAlert()) < 0) return;
-        const next = all.filter(x => x.id !== params.id);
-        saveYearRecords(selectedYear, next);
-        await callWeb('__onDeleted', next);
+        const next = targetRecords.filter(x => x.id !== id);
+        saveYearRecords(targetYear, next);
+        await pushData({ deletedId: id });
       }
     }
 
@@ -1953,7 +2268,7 @@ async function render() {
       return true;
     };
 
-    await webView.loadHTML(buildManageHtml(records, categories, selectedYear));
+    await webView.loadHTML(buildManageHtml(initialRecent.recent, initialRecent.total, categories, currentYear));
     await webView.present();
   }
 
